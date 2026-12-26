@@ -159,9 +159,11 @@ sealed class SyncVerifier(ServiceClient c)
         foreach (var role in expected)
         {
             var id = Deployer.FindRole(c, role.Key);
-            var granted = id == null ? new string[0] : ((Microsoft.Crm.Sdk.Messages.RetrieveRolePrivilegesRoleResponse)c.Execute(
-                new Microsoft.Crm.Sdk.Messages.RetrieveRolePrivilegesRoleRequest { RoleId = id.Value })).RolePrivileges
-                .Select(x => x.PrivilegeName).Where(n => n.Contains("pdw_", StringComparison.OrdinalIgnoreCase))
+            var privileges = id == null ? new string[0] : ((Microsoft.Crm.Sdk.Messages.RetrieveRolePrivilegesRoleResponse)c.Execute(
+                new Microsoft.Crm.Sdk.Messages.RetrieveRolePrivilegesRoleRequest { RoleId = id.Value })).RolePrivileges.Select(x => x.PrivilegeName).ToArray();
+            var history = role.Key == Deployer.AdminRole;
+            Check($"role '{role.Key}' {(history ? "can" : "cannot")} see audit history", privileges.Contains(Deployer.AuditHistoryPrivilege, StringComparer.OrdinalIgnoreCase) == history);
+            var granted = privileges.Where(n => n.Contains("pdw_", StringComparison.OrdinalIgnoreCase))
                 .GroupBy(n => n[3..n.IndexOf("pdw_", StringComparison.OrdinalIgnoreCase)]).Select(g => $"{g.Key}:{g.Count()}").OrderBy(x => x, StringComparer.Ordinal).ToArray();
             Check($"role '{role.Key}' grants only {string.Join(", ", role.Value)}", granted.SequenceEqual(role.Value), string.Join(", ", granted));
         }

@@ -49,6 +49,22 @@ window.pdw = pdw;
     for (const n of notes) form.ui.setFormNotification(n.text, n.level, n.id);
   }
 
+  /** Warns when the environment does not audit: changes to flags would leave no history. */
+  async function showAuditNote(form) {
+    try {
+      const id = bare(xrm().Utility.getGlobalContext().organizationSettings.organizationId);
+      const environment = await xrm().WebApi.retrieveRecord("organization", id, "?$select=isauditenabled");
+      // Only an explicit false: a missing value must not raise a false alarm.
+      if (environment.isauditenabled === false) {
+        form.ui.setFormNotification("Auditing is off in this environment, so changes to flags are not recorded.", "WARNING", "audit");
+      } else form.ui.clearFormNotification("audit");
+    } catch (e) {
+      console.warn("The audit setting could not be read", e);
+    }
+  }
+
+  const onModuleLoad = (context) => showAuditNote(context.getFormContext());
+
   function onFeatureLoad(context) {
     const form = context.getFormContext();
     const refresh = () => showNotes(form).catch((e) => console.warn("Feature flag notes could not be loaded", e));
@@ -61,7 +77,7 @@ window.pdw = pdw;
         '<condition attribute="pdw_isavailable" operator="eq" value="1" /></filter>', "pdw_featureversion"));
       form.data.entity.addOnPostSave?.(refresh);
     }
-    return refresh();
+    return Promise.all([refresh(), showAuditNote(form)]);
   }
 
   /** Text for the dialog shown after a sync. */
@@ -111,5 +127,5 @@ window.pdw = pdw;
     } else control?.refresh?.();
   }
 
-  root.FlagAdmin = { onFeatureLoad, sync, describe, summarize };
+  root.FlagAdmin = { onFeatureLoad, onModuleLoad, sync, describe, summarize };
 })(pdw);

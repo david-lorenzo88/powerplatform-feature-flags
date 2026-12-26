@@ -276,7 +276,7 @@ The Sync buttons are modern commands, not classic ribbon buttons, so deploying t
 
 | Role | Access |
 |---|---|
-| `Feature Flags Administrator` | Read all, change local columns, run sync |
+| `Feature Flags Administrator` | Read all, change local columns, run sync, see audit history |
 | `Feature Flags Reader` | Read all |
 
 Assign them in addition to a normal user role such as Basic User. Neither role can create or delete flag rows; sync does that as SYSTEM.
@@ -285,7 +285,13 @@ Deployment service principals need the administrator role.
 
 ### Auditing and lifecycle
 
-Auditing is enabled on the module and feature tables. It records changes only if auditing is also on at environment level, so the app shows a warning when it is not. Lifecycle status and removal dates are informational and never change evaluation.
+Auditing is enabled on the module and feature tables, for every column except `pdw_manifesthash` and `pdw_lastsyncedon`. Dataverse creates lookup columns with auditing off, so the deployment turns it on for each column; otherwise changes of active version would not be recorded.
+
+It records changes only if auditing is also on at environment level. The deployment never changes that setting, because it affects other tables and uses log storage. Both forms show a warning while it is off. Changes made before it was turned on cannot be recovered.
+
+Users see who changed what, and when, under **Related > Audit History** on a module or feature. This needs the `prvReadRecordAuditHistory` privilege, which the administrator role includes and the reader role does not: it applies to every audited record the user can read, not only to flags.
+
+Lifecycle status and removal dates are informational and never change evaluation.
 
 To retire a feature: make the new behaviour permanent, remove the checks, remove it from the manifest, sync.
 
@@ -357,6 +363,7 @@ Tested on 2026-12-22 in a Dataverse development environment.
 | Manifest sync | Works live: creation, defaults in dependency order, unchanged run, v2 shipped while staying on v1, invalid manifest rejected, removed feature retired. First sync of a two-feature module took 1.5 seconds |
 | Admin rules | Work live through the API: 8 invalid changes blocked, 5 valid ones allowed, sync exempt |
 | Security roles | Created, with only the intended flag privileges. Not tested by signing in as a user who has them |
+| Auditing | Built, not yet deployed. `verify-audit` checks the settings and that a change records user, old value and new value |
 | Admin app | Passes app validation; every view returns the right features live. Tried in Chrome as a system administrator: lists, version picker, messages, a blocked change, and both Sync buttons work |
 | 5. Opening a row runs the command | Works on a main view for double-click, Enter and the name link: the right form opens directly. It needed the button ID `Mscrm.OpenRecordItem`. Subgrids, associated grids and the read-only grid control are not tested |
 | 6. Clicked record reaches the command | Works, using the "Open by version" button on a main view |

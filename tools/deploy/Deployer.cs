@@ -22,6 +22,7 @@ sealed partial class Deployer(ServiceClient c, string root, string startAt = nul
         _lcid = (int)c.RetrieveMultiple(new QueryExpression("organization") { ColumnSet = new("languagecode") }).Entities[0]["languagecode"];
         Step("Publisher and solutions", Solutions);
         Step("Tables", Tables);
+        Step("Auditing", Auditing);
         Step("Plugins and Custom APIs", Apis);
         Step("Security roles", Roles);
         Step("Web resources", WebResources);
@@ -298,6 +299,8 @@ sealed partial class Deployer(ServiceClient c, string root, string startAt = nul
     }
 
     internal const string AdminRole = "Feature Flags Administrator", ReaderRole = "Feature Flags Reader";
+    // Applies to every audited record the user can read, so only administrators get it.
+    internal const string AuditHistoryPrivilege = "prvReadRecordAuditHistory";
 
     internal static Guid? FindRole(ServiceClient c, string name)
     {
@@ -316,7 +319,7 @@ sealed partial class Deployer(ServiceClient c, string root, string startAt = nul
         var read = FlagTables.Select(t => "prvRead" + t).ToArray();
         // No create or delete: rows come from the sync, which runs as SYSTEM.
         Role(ReaderRole, root, read);
-        Role(AdminRole, root, read.Concat(new[] { "prvWritepdw_module", "prvWritepdw_feature", "prvAppendpdw_feature", "prvAppendTopdw_featureversion" }).ToArray());
+        Role(AdminRole, root, read.Concat(new[] { "prvWritepdw_module", "prvWritepdw_feature", "prvAppendpdw_feature", "prvAppendTopdw_featureversion", AuditHistoryPrivilege }).ToArray());
     }
 
     void Role(string name, EntityReference unit, string[] privileges)

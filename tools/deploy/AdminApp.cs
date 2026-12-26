@@ -171,7 +171,8 @@ sealed partial class Deployer
             Section("settings", "Settings in this environment", Field("pdw_isenabled", "Enabled", "bool", true)) +
             Section("manifest", "From the manifest", Field("pdw_name", "Name", "text"), Field("pdw_key", "Key", "text"),
                 Field("pdw_solutionname", "Solution", "text"), Field("pdw_lastsyncedon", LastChanged, "date")),
-            Section("features_section", "Features", SubGrid("features", "Features", "pdw_feature", "pdw_feature_pdw_moduleid", views.Features))));
+            Section("features_section", "Features", SubGrid("features", "Features", "pdw_feature", "pdw_feature_pdw_moduleid", views.Features))),
+            "pdw.FlagAdmin.onModuleLoad");
         AdminForm(FeatureForm, "pdw_feature", "Feature", Tab(
             Section("settings", "Settings in this environment", Field("pdw_isenabled", "Enabled", "bool", true), Field("pdw_activeversionid", "Active version", "lookup", true)) +
             Section("manifest", "From the manifest", Field("pdw_name", "Name", "text"), Field("pdw_key", "Key", "text"), Field("pdw_moduleid", "Module", "lookup"),

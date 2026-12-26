@@ -10,7 +10,7 @@ Turn features on or off, and choose their version, per Dataverse environment. Th
 | `samples` | Sample table's plugin, form script and manifest |
 | `tools/deploy` | Creates and checks the prototype in an environment |
 
-Not in the prototype: auditing, and flow or custom page samples.
+Not in the prototype: flow and custom page samples.
 
 ## Build and test
 
@@ -47,11 +47,17 @@ Add a module key at the end to sync only that module. `verify-sync` tests the sy
 
 The **Feature Flags** app shows modules and features, and has Sync buttons. `deploy` prints its address; `verify-app` checks the app and its views with a temporary module.
 
+### Auditing
+
+`deploy` turns auditing on for the module and feature tables, but not for the environment. An administrator does that in the Power Platform admin center; until then nothing is recorded and the app shows a warning. The history is under **Related > Audit History** on each record.
+
+`verify-audit` checks the settings, then changes the sample feature and confirms that the history shows it. It restores the feature afterwards; its audit entries stay.
+
 ### Security roles
 
 Assign these in addition to a normal user role such as Basic User:
 
-- **Feature Flags Administrator**: turns modules and features on or off, picks versions and runs the sync.
+- **Feature Flags Administrator**: turns modules and features on or off, picks versions, runs the sync and sees the audit history.
 - **Feature Flags Reader**: sees flag records but cannot change them.
 
 ### Other commands

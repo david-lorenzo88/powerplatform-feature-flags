@@ -7,19 +7,24 @@ const vm = require("node:vm");
 const source = fs.readFileSync(path.join(__dirname, "../../src/sdk-js/admin.js"), "utf8");
 
 function setup(execute) {
-  const env = { log: [], requests: [], dialogs: [] };
+  const env = { log: [], requests: [], dialogs: [], audit: true };
   const window = {
     Xrm: {
-      Utility: { showProgressIndicator: () => env.log.push("busy"), closeProgressIndicator: () => env.log.push("idle") },
+      Utility: { getGlobalContext: () => ({ organizationSettings: { organizationId: "{ORG}" } }), showProgressIndicator: () => env.log.push("busy"), closeProgressIndicator: () => env.log.push("idle") },
       Navigation: { openAlertDialog: async (d) => env.dialogs.push(d) },
       WebApi: {
         online: { execute: async (r) => { env.requests.push(r); return execute(r); } },
         retrieveMultipleRecords: async (t, q) => { env.query = q; return { entities: [{ pdw_featureversionid: "V1", pdw_number: 1, pdw_isavailable: true }, { pdw_featureversionid: "V2", pdw_number: 2, pdw_isavailable: true }] }; },
-        retrieveRecord: async () => ({ pdw_isenabled: false }),
+        retrieveRecord: async (table, id) => {
+          if (table !== "organization") return { pdw_isenabled: false };
+          env.organization = id;
+          if (env.audit instanceof Error) throw env.audit;
+          return { isauditenabled: env.audit };
+        },
       },
     },
   };
-  vm.runInNewContext(source, { window, console });
+  vm.runInNewContext(source, { window, console: { warn: (...a) => env.log.push(a[0]) } });
   env.admin = window.pdw.FlagAdmin;
   return env;
 }
@@ -114,4 +119,37 @@ test("feature form limits the version picker and registers handlers once", async
   assert.match(filters[0][0], /pdw_featureid" operator="eq" value="f1"/);
   assert.match(env.query, /eq f1$/);
   assert.deepEqual(notes.slice(0, 2), ["module", "newer"]);
+});
+
+test("module form warns only when the environment does not audit", async () => {
+  const env = setup();
+  const shown = new Map();
+  const context = { getFormContext: () => ({ ui: { setFormNotification: (t, l, id) => shown.set(id, `${l}: ${t}`), clearFormNotification: (id) => shown.delete(id) } }) };
+  env.audit = false;
+  await env.admin.onModuleLoad(context);
+  assert.equal(env.organization, "org");
+  assert.match(shown.get("audit"), /^WARNING: Auditing is off/);
+  env.audit = true;
+  await env.admin.onModuleLoad(context);
+  assert.equal(shown.size, 0);
+  for (const unknown of [undefined, new Error("No access")]) {
+    env.audit = unknown;
+    await env.admin.onModuleLoad(context);
+    assert.equal(shown.size, 0);
+  }
+  assert.deepEqual(env.log, ["The audit setting could not be read"]);
+});
+
+test("feature form shows the audit warning next to its own notes", async () => {
+  const env = setup();
+  env.audit = false;
+  const notes = [];
+  const values = { pdw_moduleid: [{ id: "{M}", name: "Sales" }], pdw_isenabled: true, pdw_activeversionid: [{ id: "{V1}" }] };
+  await env.admin.onFeatureLoad({ getFormContext: () => ({
+    getAttribute: (n) => ({ getValue: () => values[n] ?? null }),
+    getControl: () => null,
+    data: { entity: { getId: () => "{F1}" } },
+    ui: { clearFormNotification() {}, setFormNotification: (t, l, id) => notes.push(id) },
+  }) });
+  assert.deepEqual(notes.sort(), ["audit", "module", "newer"]);
 });
