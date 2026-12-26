@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # The real pdw.snk is a private key and is never stored in the repository.
+      # This key only lets the build run; do not deploy assemblies built here.
+      - name: Create a throwaway signing key
+        shell: pwsh
+        run: |
+          $rsa = [System.Security.Cryptography.RSACryptoServiceProvider]::new(2048)
+          [IO.File]::WriteAllBytes("$PWD/pdw.snk", $rsa.ExportCspBlob($true))
+
+      - name: C# tests
+        run: dotnet test tests/plugins
+
+      - name: Build the sample plugin
+        run: dotnet build samples/plugins
+
+      - name: Build the deployment tool
+        run: dotnet build tools/deploy
+
+      - name: JavaScript tests
+        run: node --test tests/js/featureflags.test.js tests/js/admin.test.js
