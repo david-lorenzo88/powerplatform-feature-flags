@@ -1,0 +1,374 @@
+# Power Platform Feature Flags: design spec
+
+Status: draft for review, 2026-12-22
+
+## 1. Goal
+
+Deploy features dark, then enable or disable them per module in each environment without a new deployment. One Dataverse solution provides the flag store, the evaluation API, client libraries and an admin app.
+
+### Decisions
+
+| Topic | Decision |
+|---|---|
+| Versioning | A feature has numbered versions (1, 2, 3...). Each environment selects one active version. |
+| Targeting | Environment only: everyone in an environment gets the same result. |
+| Enforcement | Every check lives in code or inside the component. Toggling a flag never activates or deactivates components. |
+| Values | Definitions and defaults ship with each module. On/off and active version are local and never overwritten by a deployment. |
+| New version shipped | The environment stays on its current version until an admin changes it. |
+| Missing or unreadable flag | Off, and logged. |
+| Admin UI | Model-driven app only. |
+| Views | Gated by the forms, buttons, scripts and pages that open them. |
+| Prefix | `pdw` |
+| Extras | Module master switch, dependencies, auditing, lifecycle and expiry. |
+
+### Out of scope for the first release
+
+User, team or percentage targeting; scheduled activation; central multi-environment management; custom history and rollback beyond Dataverse auditing.
+
+## 2. Concepts
+
+- **Module**: a deployable business area, normally one solution. Key: `sales`.
+- **Feature**: a capability in a module. Key: `sales.quote-approval` (lowercase, stable forever).
+- **Feature version**: an integer identifying one implementation. It is not the solution version.
+
+A feature is **on** when it exists, its module is enabled, it is enabled, and it has an active version. The API returns `ActiveVersion = 0` whenever the feature is off, so callers can branch on that single number.
+
+## 3. Data model
+
+All tables are organization-owned. "Shipped" columns are written only by manifest sync; "Local" columns only by admins, apart from their initial values.
+
+### `pdw_module`
+
+| Column | Source | Notes |
+|---|---|---|
+| `pdw_key` | Shipped | Alternate key |
+| `pdw_name`, `pdw_solutionname` | Shipped | |
+| `pdw_manifesthash`, `pdw_lastsyncedon` | Sync | Skips unchanged manifests |
+| `pdw_isenabled` | **Local** | Master switch; initially on |
+
+### `pdw_feature`
+
+| Column | Source | Notes |
+|---|---|---|
+| `pdw_key` | Shipped | Alternate key, full `module.feature` |
+| `pdw_moduleid`, `pdw_name`, `pdw_description` | Shipped | |
+| `pdw_defaultenabled`, `pdw_defaultversion` | Shipped | Used only when the feature is first created |
+| `pdw_ownername`, `pdw_plannedremovaldate` | Shipped | |
+| `pdw_lifecycle` | Shipped | In development, Released, Retired |
+| `pdw_isenabled` | **Local** | |
+| `pdw_activeversionid` | **Local** | Lookup to a version of the same feature |
+
+### `pdw_featureversion`
+
+`pdw_featureid`, `pdw_number` (unique per feature), `pdw_description`, `pdw_isavailable`. All shipped.
+
+### `pdw_featuredependency`
+
+`pdw_featureid` (the dependent), `pdw_requiredfeatureid`, `pdw_minimumversion`. All shipped.
+
+## 4. How definitions reach an environment
+
+Dataverse solutions carry components, not table rows. Each module solution therefore includes a **manifest web resource**, and a sync operation turns it into rows.
+
+Name: `<prefix>_/featureflags/<module>.manifest.js`. The content is JSON; `.js` is used because web resources have no JSON type.
+
+```json
+{
+  "schema": 1,
+  "module": { "key": "sales", "name": "Sales", "solution": "ContosoSales" },
+  "features": [
+    {
+      "key": "sales.quote-approval",
+      "name": "Quote approval",
+      "description": "Approval before a quote is activated",
+      "owner": "Sales squad",
+      "lifecycle": "released",
+      "plannedRemoval": "2027-06-30",
+      "default": { "enabled": false, "version": 1 },
+      "versions": [
+        { "number": 1, "description": "Single approver" },
+        { "number": 2, "description": "Approval matrix" }
+      ],
+      "requires": [{ "feature": "core.approvals", "minVersion": 1 }]
+    }
+  ]
+}
+```
+
+`pdw_SyncFeatureManifests` runs as a **pipeline step after import**. The admin app also has a **Sync** button for manual imports. Importing alone does not register new features; until sync runs, they evaluate as off.
+
+Sync rules:
+
+1. Validate each manifest completely before writing. An invalid manifest leaves that module unchanged.
+2. Create missing rows, applying defaults to local columns. If a feature defaults to on but its dependencies are unmet, create it off and warn.
+3. Update shipped columns on existing rows. Never touch local columns.
+4. Mark features removed from the manifest as Retired and versions as unavailable. Never delete them.
+5. Report warnings, for example an active version that is no longer available or a newly unmet dependency.
+
+Running sync twice gives the same result, and an unchanged manifest is skipped.
+
+Details:
+
+- The module key must match the file name. Two manifests for the same module are an error.
+- Dependency rows are the exception to rule 4: when a manifest drops a dependency, its row is deleted.
+- If a required feature is not installed, sync succeeds with a warning and tries again on the next run. A feature created off for this reason stays off until an admin enables it.
+- `Succeeded` is false if any manifest is invalid. Valid modules in the same run are still updated.
+- An unexpected Dataverse error fails the call and rolls back the whole run.
+
+## 5. Custom APIs
+
+All are unbound **Actions**. Power Automate's Dataverse connector cannot call Functions, and this cannot be changed after creation.
+
+| API | Input | Output |
+|---|---|---|
+| `pdw_GetFeature` | `FeatureKey` (String) | `IsEnabled` (Boolean), `ActiveVersion` (Integer), `Reason` (String) |
+| `pdw_GetFeatures` | `ModuleKey` (String) | `FeaturesJson` (String): key, enabled, version |
+| `pdw_SyncFeatureManifests` | `ModuleKey` (String, optional) | `Succeeded` (Boolean), `ResultJson` (String) |
+
+`Reason` is one of `Enabled`, `FeatureDisabled`, `ModuleDisabled`, `NoActiveVersion`, `NotFound`, `Error`.
+
+- `pdw_GetFeature` is enabled for classic workflows. That setting is also permanent, and the simple types above meet its restrictions.
+- The read APIs run their queries as SYSTEM, so app users need no access to the flag tables. They expose only state, never owner or description.
+- `pdw_GetFeature` **returns** `NotFound` or `Error` instead of throwing. `pdw_GetFeatures` does throw if it cannot read, so clients can tell a failure from an empty module and avoid caching it. The JavaScript library turns that into off. Both use queries that return zero rows, not retrieves that fail. This matters because a caught Dataverse exception can still invalidate a synchronous plugin's transaction.
+- Sync requires write access to the feature table (`prvWritepdw_feature`), so only users who may change flags can run it.
+
+## 6. Using flags in each artifact
+
+| Artifact | Where the check goes |
+|---|---|
+| Plugin, Custom API, custom workflow activity | C# SDK at the start of `Execute` |
+| Cloud flow | "Perform an unbound action" `pdw_GetFeature` first, then Condition or Switch on `ActiveVersion` |
+| Form | JavaScript in OnLoad. New controls are **hidden by default** and shown when on, which avoids flicker and fails safe |
+| Form per version, including double-click from a view | Form router: grid open command plus OnLoad guard. See "Opening a form by version" |
+| Command button | JavaScript enable rule returning a Promise |
+| Web resource, HTML page | JavaScript library |
+| PCF control | Host passes state as an input property |
+| Custom page, canvas app | Add the `Environment` data source, call `pdw_GetFeature` on start, store the result in a variable |
+| Classic workflow | "Perform Action" step calling `pdw_GetFeature` |
+| Business rule | Cannot call an API. Use a form script or plugin when the logic must be flagged |
+| Business process flow | Form script controls visibility |
+| View, dashboard, sitemap entry | Cannot run a check. Gate the button, form or page that opens it |
+| Copilot Studio agent | Call the action, or a flow that checks it |
+| Power Pages | Check server-side in the plugin or flow behind the page. Page-level hiding needs its own design |
+| External integration | Call the API through the Dataverse Web API |
+| Table, column, relationship, security role | Not flagged. Ship as additive, backward-compatible changes |
+
+**Known limits**
+
+- A disabled feature's view can still appear in the table's view selector, and its sitemap entry remains visible. A sitemap entry can point to a custom page that shows a "not available" message.
+- A flow still triggers and consumes a run before it checks its flag.
+- Hiding UI is not security. Anything that must not happen while a feature is off also needs a server-side check.
+- Power Fx commands do not fully support Dataverse actions with parameters, so command buttons use JavaScript.
+
+### C#
+
+```csharp
+var flags = new FeatureFlagClient(serviceProvider);
+
+switch (flags.GetVersion("sales.quote-approval"))
+{
+    case 0: return;               // off
+    case 1: RunSingleApprover(); break;
+    default: RunApprovalMatrix(); break;
+}
+```
+
+Distributed as a source-only NuGet package, so consuming plugins need no assembly merging. It calls `pdw_GetFeature`, keeping the evaluation rules in one place.
+
+### JavaScript
+
+```javascript
+const flag = await pdw.FeatureFlags.get("sales.quote-approval");
+formContext.getControl("new_approver").setVisible(flag.isEnabled);
+
+// Command button enable rule
+function canApprove() {
+  return pdw.FeatureFlags.isEnabled("sales.quote-approval");
+}
+```
+
+Shipped as `pdw_/featureflags/featureflags.js` with TypeScript definitions. If a call fails or the client is offline, it resolves to off and logs a console warning.
+
+### Opening a form by version
+
+Double-clicking a row in a view opens the form that matches the feature's active version. The JavaScript library includes a **form router** with two parts:
+
+1. **Grid open command.** The module defines the command `Mscrm.OpenRecordItem` on the table. The app runs it instead of its default action when a user opens a row, so the router can check the flag and call `Xrm.Navigation.openForm` with the right `formId`. The correct form opens first time.
+2. **OnLoad guard.** Every form in the route checks the flag on load and, if it is the wrong form, navigates to the right one. This covers routes that bypass the grid command: lookups, global search, shared links, new records and the form selector. The user may briefly see the first form.
+
+Each module registers its routes in its own script:
+
+```javascript
+function router() {
+  pdw.FormRouter.register("quote", {
+    feature: "sales.quote-approval",
+    forms: {
+      0: "<form id when off>",
+      1: "<form id for v1>",
+      2: "<form id for v2>"
+    }
+  });
+  return pdw.FormRouter;
+}
+
+// Mscrm.OpenRecordItem command action
+function openQuote(selectedItems) {
+  return router().open(selectedItems[0]);
+}
+
+// OnLoad of every form in the route
+function onQuoteLoad(executionContext) {
+  return router().guard(executionContext);
+}
+```
+
+Rules:
+
+- Never use `pdw` at the top level of a script, only inside functions. Form libraries load in parallel, so the shared library may not be ready yet, whatever the order on the form.
+- `0` is required. It is used when the feature is off or the flag cannot be read.
+- If the active version has no form, use the highest mapped version below it. A version without form changes needs no entry.
+- One route per table. Registering a second feature for it is rejected with a console error, because two features cannot both choose the form.
+- The guard navigates only when the current form differs from the target, so it cannot loop.
+- All forms in a route ship active, are included in the app, and have the same security roles. If the user cannot access the target form, the guard stays on the current form and logs a warning.
+- If the router fails, the record still opens in the default form.
+- The first open may wait for one flag call. Later ones use the cache, so a toggle can take up to 5 minutes to reach an open browser session.
+
+The button that carries the command must also have the ID `Mscrm.OpenRecordItem`; with any other ID, the prototype button worked but opening a row did not. The command also needs a `SelectionCountRule` for exactly one row. Without it, Power Apps hides the command as soon as a row is selected. The command is defined once per table, in the classic command XML. A table that already customizes `Mscrm.OpenRecordItem` must merge the two behaviours. For grids using the Power Apps grid control, the `OnRecordSelect` event is the documented alternative; it fires on row selection, so use it only if the command does not work there.
+
+### Handling versions
+
+An unknown higher version should run the newest implementation the component has, as in the C# example. Evaluate a flag once per operation and pass the result on, so one operation cannot mix versions.
+
+## 7. Caching
+
+| Caller | Cache | Longest delay after a toggle |
+|---|---|---|
+| C# SDK | Static, per sandbox worker | 60 seconds |
+| JavaScript | Per browser session, loaded by module | 5 minutes |
+| Flow, custom page | None by default; one call per run or app start | Next run or app start |
+
+There is no way to clear every worker's cache at once, so toggles are **eventually consistent**. The admin app says so. `Error` results are not cached. Callers can bypass the cache for critical checks.
+
+## 8. Admin rules
+
+Synchronous plugins on the flag tables enforce these for the app, API and imports alike:
+
+- A feature can be enabled only with an available active version and all dependencies on at the minimum version.
+- A feature or module cannot be turned off, or a version lowered, while an enabled feature elsewhere depends on it. The message names the dependents.
+- Turning a module off keeps its features' settings. Turning it back on revalidates their dependencies.
+- Circular dependencies are rejected by sync.
+- Shipped columns are read-only outside sync, and only sync creates rows. Rows cannot be deactivated.
+- Only problems that a change would add are blocked. Existing ones, for example after a new manifest, do not stop other changes.
+
+Deleting rows is not blocked by a rule. The two roles below do not allow it, but a system administrator can do it. Sync does not restore a deleted feature until its manifest changes or the module's `pdw_manifesthash` is cleared.
+
+Dependencies are enforced on change, not on each evaluation. If a new manifest adds an unmet dependency, sync warns and leaves the feature running.
+
+### Model-driven app
+
+- **Modules**: master switch and features subgrid. "Sync all" on the list, "Sync module" on the form.
+- **Features**: toggle, version picker limited to available versions, dependencies and dependents. Messages on the form say when the module is off, a newer version is available, the active version is unavailable, the feature is retired or its removal date has passed.
+- **Views**: Enabled, Disabled, Newer version available, Past removal date, Retired but still present. Enabled and Disabled take the module switch into account.
+
+The Sync buttons are modern commands, not classic ribbon buttons, so deploying them needs no ribbon rebuild. Everyone who can open the app sees them; users without the administrator role get an error when they click. The app is available to both security roles.
+
+### Security roles
+
+| Role | Access |
+|---|---|
+| `Feature Flags Administrator` | Read all, change local columns, run sync |
+| `Feature Flags Reader` | Read all |
+
+Assign them in addition to a normal user role such as Basic User. Neither role can create or delete flag rows; sync does that as SYSTEM.
+
+Deployment service principals need the administrator role.
+
+### Auditing and lifecycle
+
+Auditing is enabled on the module and feature tables. It records changes only if auditing is also on at environment level, so the app shows a warning when it is not. Lifecycle status and removal dates are informational and never change evaluation.
+
+To retire a feature: make the new behaviour permanent, remove the checks, remove it from the manifest, sync.
+
+## 9. Solution and ALM
+
+One managed solution, `PdwFeatureFlags`, contains the tables, APIs, plugins, JavaScript library, app and roles.
+
+1. Import `PdwFeatureFlags`.
+2. Import module solutions, which depend on it.
+3. Run `pdw_SyncFeatureManifests`. Fail the pipeline if `Succeeded` is false.
+4. An admin enables features when the business is ready.
+
+Import with **activate plugins and workflows** on (`PublishWorkflows = true`). With it off, the prototype import left a plugin step disabled, so its code silently never ran.
+
+Flag rows are never moved between environments.
+
+### Proposed repository layout
+
+```text
+docs/                    this spec, usage guides
+src/solution/            unpacked Dataverse solution
+src/plugins/             evaluation, sync and validation
+src/sdk-csharp/          source-only package
+src/sdk-js/              TypeScript library
+samples/                 sample module using every artifact type
+tests/
+```
+
+### Command bar changes can arrive late
+
+Two caches can keep an old command bar in use after a deployment:
+
+- **Server**: apps receive a compiled copy, which did not update after import and publish in several prototype runs. "Regenerate ribbon metadata" in the Command checker (add `&ribbondebug=true` to the app address) updated it in 2 minutes. It affects the whole environment, and Power Apps warns that it can take 15 minutes or longer.
+- **Browser**: Power Apps saves its own copy per app. Clearing the site's cached data and reopening the app removes it.
+
+The OnLoad guard keeps form routing correct in the meantime.
+
+## 10. Testing
+
+- **Unit**: evaluation reasons, dependency rules, manifest validation, sync preserving local values, cache expiry.
+- **Integration**, in a development environment: import, sync, toggle, and check each sample artifact on, off and on v2.
+- **Form routing**: open a record by double-click, Enter, link, lookup, search and URL with the feature off, on v1 and on v2.
+- **Upgrade**: ship v2 to an environment on v1 and confirm it stays on v1.
+
+## 11. To prove before the full build
+
+These are assumptions, not confirmed in the Microsoft documentation checked:
+
+1. A user with no flag roles can call a Custom API that has no execute privilege set.
+2. JSON content is accepted in a script-type web resource through solution import.
+3. Custom pages can read all three outputs of `pdw_GetFeature`.
+4. The cost of one uncached check inside a synchronous plugin is acceptable. Proposed target: under 50 ms.
+5. `Mscrm.OpenRecordItem` covers double-click, Enter and the primary column link on main grids, subgrids and associated grids, with both the read-only and Power Apps grid controls. The documentation shows only a subgrid example.
+6. The command receives the clicked record through the `SelectedControlSelectedItemReferences` parameter. The documentation does not say how the record is passed.
+7. `openForm` honours `formId` for an existing record, even when the user last used another form.
+
+If 5, 6 or 7 fails, the OnLoad guard alone still opens the right form, with a visible redirect. If 1 fails, the solution adds a minimal "caller" role. If 2 fails, manifests move to an XML web resource.
+
+### Prototype results
+
+Tested on 2026-12-22 in a Dataverse development environment.
+
+| Item | Result |
+|---|---|
+| 1. Caller with no flag roles | Not tested: needs a second, low-privilege user |
+| 2. JSON manifest in a script web resource | Works through an unmanaged import; managed import not tested |
+| 3. Custom page reads all outputs | Not tested |
+| 4. Uncached check inside a plugin | Median 38, 38 and 30 ms in three runs of 25; maximum 94, 134 and 228 ms. The median meets the target; the slowest calls do not |
+| Manifest sync | Works live: creation, defaults in dependency order, unchanged run, v2 shipped while staying on v1, invalid manifest rejected, removed feature retired. First sync of a two-feature module took 1.5 seconds |
+| Admin rules | Work live through the API: 8 invalid changes blocked, 5 valid ones allowed, sync exempt |
+| Security roles | Created, with only the intended flag privileges. Not tested by signing in as a user who has them |
+| Admin app | Passes app validation; every view returns the right features live. Tried in Chrome as a system administrator: lists, version picker, messages, a blocked change, and both Sync buttons work |
+| 5. Opening a row runs the command | Works on a main view for double-click, Enter and the name link: the right form opens directly. It needed the button ID `Mscrm.OpenRecordItem`. Subgrids, associated grids and the read-only grid control are not tested |
+| 6. Clicked record reaches the command | Works, using the "Open by version" button on a main view |
+| 7. `openForm` with `formId` | Works: the button opened v2 directly although v1 was the last form used |
+| OnLoad guard | Works after a double-click without the command, and for a link that names the wrong form. After a double-click, the previously used form shows for 1 to 2 seconds before the redirect |
+
+## 12. Platform references
+
+- [Custom API: actions, functions and workflow use](https://learn.microsoft.com/en-us/power-apps/developer/data-platform/custom-api)
+- [Custom API columns and permanent settings](https://learn.microsoft.com/en-us/power-apps/developer/data-platform/customapi-table-columns)
+- [Dataverse actions in Power Fx](https://learn.microsoft.com/en-us/power-apps/maker/canvas-apps/connections/connection-common-data-service)
+- [Command enable rules](https://learn.microsoft.com/en-us/power-apps/developer/model-driven-apps/define-ribbon-enable-rules): a Promise unresolved after 10 seconds counts as false
+- [Override how grid rows open](https://learn.microsoft.com/en-us/power-apps/developer/model-driven-apps/override-default-open-behavior-grids)
+- [Grid OnRecordSelect event](https://learn.microsoft.com/en-us/power-apps/developer/model-driven-apps/clientapi/reference/events/grid-onrecordselect)
+- [openForm](https://learn.microsoft.com/en-us/power-apps/developer/model-driven-apps/clientapi/reference/xrm-navigation/openform) and [form navigate](https://learn.microsoft.com/en-us/power-apps/developer/model-driven-apps/clientapi/reference/formcontext-ui-formselector/navigate)
