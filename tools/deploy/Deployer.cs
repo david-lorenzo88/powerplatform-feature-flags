@@ -398,6 +398,8 @@ sealed partial class Deployer(ServiceClient c, string root, string startAt = nul
     // Ribbon XML can only be changed through a solution import.
     void Ribbon()
     {
+        // The export contains published components only, and importing it back would discard newer unpublished ones, such as the forms.
+        PublishXml($"<entities><entity>{Order}</entity></entities>");
         var zip = ((ExportSolutionResponse)c.Execute(new ExportSolutionRequest { SolutionName = Sample, Managed = false })).ExportSolutionFile;
         using var stream = new MemoryStream();
         stream.Write(zip);
