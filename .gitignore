@@ -6,3 +6,5 @@ node_modules/
 pdw.snk
 out/
 src/solution/**/*.dll
+# Page packages list every action in the source environment, and its URL
+src/solution/**/*.msapp

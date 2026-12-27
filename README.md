@@ -52,7 +52,7 @@ dotnet run --project tools/deploy -- sync https://yourtest.crm.dynamics.com you@
 dotnet run --project tools/deploy -- verify-managed https://yourtest.crm.dynamics.com you@example.com
 ```
 
-`export` sets the version, writes the zip files to `out/` and unpacks them to `src/solution/`, which needs the Power Platform CLI (`pac`). `import` installs or upgrades the managed solutions, and refuses an environment where they are unmanaged. `verify-managed` uses the sample and a temporary module, so run it in test environments only.
+`export` sets the version, writes the zip files to `out/` and unpacks them to `src/solution/`, which needs the Power Platform CLI (`pac`). Git ignores two kinds of file there: plug-in assemblies, which are built from source, and page packages (`.msapp`), because they contain the URL of the source environment and a list of all its actions. `src/solution/` is therefore for reviewing changes, not for building the solution. `import` installs or upgrades the managed solutions, and refuses an environment where they are unmanaged. `verify-managed` uses the sample and a temporary module, so run it in test environments only.
 
 ### Admin app
 
