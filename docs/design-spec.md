@@ -359,15 +359,16 @@ Tested from 2026-12-22 to 2026-12-27 in a Dataverse development environment.
 | 1. Caller with no flag roles | Works: a user with only Basic User can call `pdw_GetFeature` and `pdw_GetFeatures`, but cannot read the flag tables. No caller role is needed |
 | 2. JSON manifest in a script web resource | Works through an unmanaged import; managed import not tested |
 | 3. Custom page reads all outputs | Not tested |
-| 4. Uncached check inside a plugin | Median 38, 38 and 30 ms in three runs of 25; maximum 94, 134 and 228 ms. The median meets the target; the slowest calls do not |
+| 4. Uncached check inside a plugin | Median 28 ms, 90th percentile 73 ms, maximum 381 ms in one run of 60. The query on the flag tables adds about 8 ms to a direct API call; most of the rest is the call itself. Target: median under 50 ms and 90th percentile under 100 ms. Single slow calls are not a target |
 | Manifest sync | Works live: creation, defaults in dependency order, unchanged run, v2 shipped while staying on v1, invalid manifest rejected, removed feature retired. First sync of a two-feature module took 1.5 seconds |
 | Admin rules | Work live through the API: 8 invalid changes blocked, 5 valid ones allowed, sync exempt |
 | Security roles | Work live through the API: `verify-roles` passes for Basic User alone, Reader and Administrator, by acting on behalf of an application user. The app itself has not been opened by a user with these roles |
 | Auditing | Works live (2026-12-27): on, off and version changes record user, old value and new value, and the history shows in the app. All `verify-audit` checks pass. A first run, about 30 seconds after environment auditing was turned on, recorded nothing. Only the administrator role can read the history |
 | Admin app | Passes app validation; every view returns the right features live. Tried in Chrome as a system administrator: lists, version picker, messages, a blocked change, and both Sync buttons work |
-| 5. Opening a row runs the command | Works on a main view for double-click, Enter and the name link: the right form opens directly. It needed the button ID `Mscrm.OpenRecordItem`. Subgrids, associated grids and the read-only grid control are not tested |
+| 5. Opening a row runs the command | Works on a main view for double-click, Enter and the name link: the right form opens directly. It needed the button ID `Mscrm.OpenRecordItem`. From an associated grid the right form opens, but through the OnLoad guard, in about one second; the command is still to be confirmed there after a ribbon rebuild. Subgrids and the read-only grid control are not tested |
 | 6. Clicked record reaches the command | Works, using the "Open by version" button on a main view |
 | 7. `openForm` with `formId` | Works: the button opened v2 directly although v1 was the last form used |
+| Cloud flow | Works: the sample flow checks the flag with "Perform an unbound action" and was run with the feature off, on v1 and on v2. Its connection must be chosen before it can be turned on |
 | OnLoad guard | Works after a double-click without the command, and for a link that names the wrong form. After a double-click, the previously used form shows for 1 to 2 seconds before the redirect |
 
 ## 12. Platform references

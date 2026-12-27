@@ -10,7 +10,7 @@ Turn features on or off, and choose their version, per Dataverse environment. Th
 | `samples` | Sample table's plugin, form script and manifest |
 | `tools/deploy` | Creates and checks the prototype in an environment |
 
-Not in the prototype: flow and custom page samples.
+Not in the prototype: a custom page sample.
 
 ## Build and test
 
