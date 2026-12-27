@@ -279,7 +279,7 @@ The Sync buttons are modern commands, not classic ribbon buttons, so deploying t
 | `Feature Flags Administrator` | Read all, change local columns, run sync, see audit history |
 | `Feature Flags Reader` | Read all |
 
-Assign them in addition to a normal user role such as Basic User. Neither role can create or delete flag rows; sync does that as SYSTEM.
+Assign them in addition to a normal user role such as Basic User. Neither role can create or delete flag rows; sync does that as SYSTEM. They grant nothing else: the deployment removes the privileges that Dataverse adds to every new role, such as writing SharePoint data, and `verify-rules` compares the complete list.
 
 Deployment service principals need the administrator role.
 

@@ -151,21 +151,18 @@ sealed partial class SyncVerifier(ServiceClient c)
         Check("module off keeps feature settings", Feature("a").GetAttributeValue<bool>("pdw_isenabled"));
         Allowed("turning the module on again", Turn(module, true));
 
-        var expected = new Dictionary<string, string[]>
+        foreach (var (name, expected) in Deployer.RolePrivileges)
         {
-            [Deployer.ReaderRole] = new[] { "Read:4" },
-            [Deployer.AdminRole] = new[] { "Append:1", "AppendTo:1", "Read:4", "Write:2" }
-        };
-        foreach (var role in expected)
-        {
-            var id = Deployer.FindRole(c, role.Key);
-            var privileges = id == null ? new string[0] : ((Microsoft.Crm.Sdk.Messages.RetrieveRolePrivilegesRoleResponse)c.Execute(
-                new Microsoft.Crm.Sdk.Messages.RetrieveRolePrivilegesRoleRequest { RoleId = id.Value })).RolePrivileges.Select(x => x.PrivilegeName).ToArray();
-            var history = role.Key == Deployer.AdminRole;
-            Check($"role '{role.Key}' {(history ? "can" : "cannot")} see audit history", privileges.Contains(Deployer.AuditHistoryPrivilege, StringComparer.OrdinalIgnoreCase) == history);
-            var granted = privileges.Where(n => n.Contains("pdw_", StringComparison.OrdinalIgnoreCase))
-                .GroupBy(n => n[3..n.IndexOf("pdw_", StringComparison.OrdinalIgnoreCase)]).Select(g => $"{g.Key}:{g.Count()}").OrderBy(x => x, StringComparer.Ordinal).ToArray();
-            Check($"role '{role.Key}' grants only {string.Join(", ", role.Value)}", granted.SequenceEqual(role.Value), string.Join(", ", granted));
+            var id = Deployer.FindRole(c, name);
+            var granted = id == null ? new Microsoft.Crm.Sdk.Messages.RolePrivilege[0] : ((Microsoft.Crm.Sdk.Messages.RetrieveRolePrivilegesRoleResponse)c.Execute(
+                new Microsoft.Crm.Sdk.Messages.RetrieveRolePrivilegesRoleRequest { RoleId = id.Value })).RolePrivileges;
+            var names = granted.Select(p => p.PrivilegeName).ToArray();
+            // Compare every privilege, not only those of the flag tables.
+            var missing = expected.Except(names, StringComparer.OrdinalIgnoreCase).ToArray();
+            var extra = names.Except(expected, StringComparer.OrdinalIgnoreCase).ToArray();
+            var depth = granted.Where(p => p.Depth != Microsoft.Crm.Sdk.Messages.PrivilegeDepth.Global).Select(p => p.PrivilegeName).ToArray();
+            Check($"role '{name}' grants exactly its {expected.Length} privileges", missing.Length + extra.Length + depth.Length == 0,
+                $"missing: {string.Join(", ", missing)}; extra: {string.Join(", ", extra)}; not at organization level: {string.Join(", ", depth)}");
         }
     }
 

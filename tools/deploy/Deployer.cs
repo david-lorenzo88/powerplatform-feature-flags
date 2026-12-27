@@ -306,6 +306,14 @@ sealed partial class Deployer(ServiceClient c, string root, string startAt = nul
     // Applies to every audited record the user can read, so only administrators get it.
     internal const string AuditHistoryPrivilege = "prvReadRecordAuditHistory";
 
+    /// <summary>Everything each role grants, at organization level. No create or delete: rows come from the sync, which runs as SYSTEM.</summary>
+    internal static readonly Dictionary<string, string[]> RolePrivileges = new()
+    {
+        [ReaderRole] = FlagTables.Select(t => "prvRead" + t).ToArray(),
+        [AdminRole] = FlagTables.Select(t => "prvRead" + t)
+            .Concat(new[] { "prvWritepdw_module", "prvWritepdw_feature", "prvAppendpdw_feature", "prvAppendTopdw_featureversion", AuditHistoryPrivilege }).ToArray()
+    };
+
     internal static Guid? FindRole(ServiceClient c, string name)
     {
         var q = new QueryExpression("role");
@@ -320,10 +328,7 @@ sealed partial class Deployer(ServiceClient c, string root, string startAt = nul
         var bq = new QueryExpression("businessunit");
         bq.Criteria.AddCondition("parentbusinessunitid", ConditionOperator.Null);
         var root = c.RetrieveMultiple(bq).Entities.Single().ToEntityReference();
-        var read = FlagTables.Select(t => "prvRead" + t).ToArray();
-        // No create or delete: rows come from the sync, which runs as SYSTEM.
-        Role(ReaderRole, root, read);
-        Role(AdminRole, root, read.Concat(new[] { "prvWritepdw_module", "prvWritepdw_feature", "prvAppendpdw_feature", "prvAppendTopdw_featureversion", AuditHistoryPrivilege }).ToArray());
+        foreach (var role in RolePrivileges) Role(role.Key, root, role.Value);
     }
 
     void Role(string name, EntityReference unit, string[] privileges)
@@ -337,7 +342,8 @@ sealed partial class Deployer(ServiceClient c, string root, string startAt = nul
         q.Criteria.AddCondition("name", ConditionOperator.In, privileges.Cast<object>().ToArray());
         var found = c.RetrieveMultiple(q).Entities;
         if (found.Count != privileges.Length) throw new InvalidOperationException($"Found {found.Count} of {privileges.Length} privileges for {name}.");
-        c.Execute(new AddPrivilegesRoleRequest
+        // Replace, not add: Dataverse gives every new role some defaults, such as writing SharePoint data.
+        c.Execute(new ReplacePrivilegesRoleRequest
         {
             RoleId = id,
             Privileges = found.Select(e => new RolePrivilege { PrivilegeId = e.Id, Depth = PrivilegeDepth.Global }).ToArray()
