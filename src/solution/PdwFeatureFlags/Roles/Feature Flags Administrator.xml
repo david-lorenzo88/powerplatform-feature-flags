@@ -10,12 +10,7 @@
     <RolePrivilege name="prvReadpdw_featuredependency" level="Global" />
     <RolePrivilege name="prvReadpdw_featureversion" level="Global" />
     <RolePrivilege name="prvReadpdw_module" level="Global" />
-    <RolePrivilege name="prvReadPluginAssembly" level="Global" />
-    <RolePrivilege name="prvReadPluginType" level="Global" />
     <RolePrivilege name="prvReadRecordAuditHistory" level="Global" />
-    <RolePrivilege name="prvReadSdkMessage" level="Global" />
-    <RolePrivilege name="prvReadSdkMessageProcessingStep" level="Global" />
-    <RolePrivilege name="prvReadSdkMessageProcessingStepImage" level="Global" />
     <RolePrivilege name="prvReadSharePointData" level="Global" />
     <RolePrivilege name="prvReadSharePointDocument" level="Global" />
     <RolePrivilege name="prvWritepdw_feature" level="Global" />
