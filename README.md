@@ -1,6 +1,6 @@
 # Power Platform Feature Flags (prototype)
 
-Turn features on or off, and choose their version, per Dataverse environment. The design is in [docs/design-spec.md](docs/design-spec.md).
+Turn features on or off, and choose their version, per Dataverse environment. The design is in [docs/design-spec.md](docs/design-spec.md). To add flags to your own solution, follow [docs/adoption-guide.md](docs/adoption-guide.md).
 
 | Folder | Contents |
 |---|---|
