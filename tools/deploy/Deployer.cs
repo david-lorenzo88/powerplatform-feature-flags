@@ -28,6 +28,7 @@ sealed partial class Deployer(ServiceClient c, string root, string startAt = nul
         Step("Web resources", WebResources);
         Step("Forms", CreateForms);
         Step("Grid open command", Ribbon);
+        Step("Flow", Flow);
         Step("Plugin step state", EnsureStepActive);
         Step("App", App);
         Step("Admin app", AdminAppStep);
@@ -145,13 +146,13 @@ sealed partial class Deployer(ServiceClient c, string root, string startAt = nul
         OptionSet = new BooleanOptionSetMetadata(new OptionMetadata(L("On"), 1), new OptionMetadata(L("Off"), 0))
     };
 
-    void Lookup(string child, string column, string label, string parent, CascadeType onDelete)
+    void Lookup(string child, string column, string label, string parent, CascadeType onDelete, string solution = Core)
     {
         var meta = Meta(child);
         if (meta.Attributes.Any(a => a.LogicalName == column)) return;
         c.Execute(new CreateOneToManyRequest
         {
-            SolutionUniqueName = Core,
+            SolutionUniqueName = solution,
             Lookup = new LookupAttributeMetadata { SchemaName = column, DisplayName = L(label) },
             OneToManyRelationship = new OneToManyRelationshipMetadata
             {
@@ -205,6 +206,8 @@ sealed partial class Deployer(ServiceClient c, string root, string startAt = nul
         Lookup("pdw_feature", "pdw_activeversionid", "Active version", "pdw_featureversion", CascadeType.RemoveLink);
         Lookup("pdw_featuredependency", "pdw_featureid", "Feature", "pdw_feature", CascadeType.Restrict);
         Lookup("pdw_featuredependency", "pdw_requiredfeatureid", "Required feature", "pdw_feature", CascadeType.Restrict);
+        // Gives the sample a subgrid and an associated grid, to open rows by version from there too.
+        Lookup(Order, "pdw_parentorderid", "Parent order", Order, CascadeType.RemoveLink, Sample);
         Key("pdw_featuredependency", "pdw_featuredependencykey", "pdw_featureid", "pdw_requiredfeatureid");
         Key("pdw_module", "pdw_modulekey", "pdw_key");
         Key("pdw_feature", "pdw_featurekey", "pdw_key");
@@ -354,7 +357,7 @@ sealed partial class Deployer(ServiceClient c, string root, string startAt = nul
         PublishXml($"<webresources>{string.Concat(new[] { LibName, AdminScript, SampleName }.Select(n => $"<webresource>{Find("webresource", "name", n)!.Id:B}</webresource>"))}</webresources>");
     }
 
-    string FormXml(string title)
+    string FormXml(string title, Guid orders)
     {
         string Labels(string t) => $"<labels><label description=\"{t}\" languagecode=\"{_lcid}\" /></labels>";
         string Row(string field, string label) =>
@@ -362,7 +365,7 @@ sealed partial class Deployer(ServiceClient c, string root, string startAt = nul
         string Library(string name) => $"<Library name=\"{name}\" libraryUniqueId=\"{Guid.NewGuid():B}\" />";
         return $"<form><tabs><tab name=\"general\" id=\"{Guid.NewGuid():B}\" expanded=\"true\" showlabel=\"true\">{Labels(title)}" +
             $"<columns><column width=\"100%\"><sections><section name=\"main\" id=\"{Guid.NewGuid():B}\" showlabel=\"true\" showbar=\"false\" columns=\"1\">{Labels(title)}" +
-            $"<rows>{Row("pdw_name", "Name")}{Row("pdw_processedby", "Processed by")}</rows></section></sections></column></columns></tab></tabs>" +
+            $"<rows>{Row("pdw_name", "Name")}{Row("pdw_processedby", "Processed by")}{Field("pdw_parentorderid", "Parent order", "lookup", true)}{SubGrid("child_orders", "Child orders", Order, $"{Order}_pdw_parentorderid", orders)}</rows></section></sections></column></columns></tab></tabs>" +
             $"<events><event name=\"onload\" application=\"false\" active=\"false\"><Handlers><Handler functionName=\"PdwSample.onLoad\" libraryName=\"{SampleName}\" " +
             $"handlerUniqueId=\"{Guid.NewGuid():B}\" enabled=\"true\" parameters=\"\" passExecutionContext=\"true\" /></Handlers></event></events>" +
             $"<formLibraries>{Library(LibName)}{Library(SampleName)}</formLibraries>" +
@@ -372,14 +375,21 @@ sealed partial class Deployer(ServiceClient c, string root, string startAt = nul
     void CreateForms()
     {
         var titles = new[] { "Order (flag off)", "Order v1", "Order v2" };
+        var view = new QueryExpression("savedquery");
+        view.Criteria.AddCondition("returnedtypecode", ConditionOperator.Equal, Order);
+        view.Criteria.AddCondition("querytype", ConditionOperator.Equal, 0);
+        view.Criteria.AddCondition("isdefault", ConditionOperator.Equal, true);
+        var orders = c.RetrieveMultiple(view).Entities.Single().Id;
         for (var i = 0; i < 3; i++)
-            if (Find("systemform", "formid", Forms[i]) == null)
+            if (Find("systemform", "formid", Forms[i]) != null)
+                c.Update(new Entity("systemform", Forms[i]) { ["formxml"] = FormXml(titles[i], orders) });
+            else
                 c.Execute(new CreateRequest
                 {
                     Target = new Entity("systemform", Forms[i])
                     {
                         ["name"] = titles[i], ["type"] = new OptionSetValue(2), ["objecttypecode"] = Order,
-                        ["formxml"] = FormXml(titles[i]), ["formactivationstate"] = new OptionSetValue(1)
+                        ["formxml"] = FormXml(titles[i], orders), ["formactivationstate"] = new OptionSetValue(1)
                     },
                     ["SolutionUniqueName"] = Sample
                 });
@@ -410,7 +420,7 @@ sealed partial class Deployer(ServiceClient c, string root, string startAt = nul
     {
         string Button(string grid) =>
             $"<CustomAction Id=\"pdw.{grid}.{Order}.Open.Action\" Location=\"Mscrm.{grid}.{Order}.MainTab.Management.Controls._children\" Sequence=\"5\">" +
-            $"<CommandUIDefinition><Button Id=\"{(grid == "HomepageGrid" ? "Mscrm.OpenRecordItem" : $"pdw.{grid}.{Order}.Open")}\" Command=\"Mscrm.OpenRecordItem\" LabelText=\"Open by version\" Alt=\"Open by version\" ToolTipTitle=\"Open by version\" ToolTipDescription=\"Open the form for the active feature version\" ModernImage=\"Edit\" TemplateAlias=\"o1\" Sequence=\"5\" /></CommandUIDefinition></CustomAction>";
+            $"<CommandUIDefinition><Button Id=\"Mscrm.OpenRecordItem\" Command=\"Mscrm.OpenRecordItem\" LabelText=\"Open by version\" Alt=\"Open by version\" ToolTipTitle=\"Open by version\" ToolTipDescription=\"Open the form for the active feature version\" ModernImage=\"Edit\" TemplateAlias=\"o1\" Sequence=\"5\" /></CommandUIDefinition></CustomAction>";
         return "<RibbonDiffXml><CustomActions>" + Button("HomepageGrid") + Button("SubGrid") + "</CustomActions>" +
             "<Templates><RibbonTemplates Id=\"Mscrm.Templates\" /></Templates><CommandDefinitions><CommandDefinition Id=\"Mscrm.OpenRecordItem\">" +
             // Without a selection rule the command is hidden as soon as a row is selected.
@@ -419,6 +429,28 @@ sealed partial class Deployer(ServiceClient c, string root, string startAt = nul
             $"<JavaScriptFunction FunctionName=\"isNaN\" Library=\"$webresource:{LibName}\" />" +
             $"<JavaScriptFunction FunctionName=\"PdwSample.openRecord\" Library=\"$webresource:{SampleName}\"><CrmParameter Value=\"SelectedControlSelectedItemReferences\" /></JavaScriptFunction>" +
             "</Actions></CommandDefinition></CommandDefinitions><RuleDefinitions><TabDisplayRules /><DisplayRules /><EnableRules><EnableRule Id=\"pdw.OneRowSelected\"><SelectionCountRule AppliesTo=\"SelectedEntity\" Minimum=\"1\" Maximum=\"1\" /></EnableRule></EnableRules></RuleDefinitions><LocLabels /></RibbonDiffXml>";
+    }
+
+    // Created off: a person has to choose the connection before a flow can be turned on.
+    void Flow()
+    {
+        const string name = "PDW sample: run the active version", reference = "pdw_featureflagssample_dataverse";
+        CreateOnce(new Entity("connectionreference")
+        {
+            ["connectionreferencelogicalname"] = reference, ["connectionreferencedisplayname"] = "PDW Feature Flags Sample Dataverse",
+            ["connectorid"] = "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+        }, "connectionreferencelogicalname", Sample);
+        if (Find("workflow", "name", name) != null) { Console.WriteLine("  the flow already exists and was left as it is"); return; }
+        c.Execute(new CreateRequest
+        {
+            Target = new Entity("workflow")
+            {
+                ["name"] = name, ["category"] = new OptionSetValue(5), ["type"] = new OptionSetValue(1), ["primaryentity"] = "none",
+                ["description"] = "Checks sample.order-form first, then runs the actions of the active version.",
+                ["clientdata"] = File.ReadAllText(Path.Combine(root, "samples/flows/check-flag.json"))
+            },
+            ["SolutionUniqueName"] = Sample
+        });
     }
 
     // An import with PublishWorkflows = false leaves plug-in steps disabled.
@@ -477,6 +509,8 @@ sealed partial class Deployer(ServiceClient c, string root, string startAt = nul
         Console.WriteLine($"  {result["ResultJson"]}");
         if (!(bool)result["Succeeded"]) throw new InvalidOperationException("Manifest sync failed.");
         CreateOnce(new Entity(Order) { ["pdw_name"] = "Order A" }, "pdw_name", null);
-        CreateOnce(new Entity(Order) { ["pdw_name"] = "Order B" }, "pdw_name", null);
+        var parent = Find(Order, "pdw_name", "Order A")!.ToEntityReference();
+        var child = CreateOnce(new Entity(Order) { ["pdw_name"] = "Order B" }, "pdw_name", null);
+        c.Update(new Entity(Order, child) { ["pdw_parentorderid"] = parent });
     }
 }

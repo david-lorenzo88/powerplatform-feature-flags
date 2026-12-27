@@ -77,9 +77,9 @@ sealed class Verifier(ServiceClient c)
             // Server-side cost of an uncached check, measured inside the plugin.
             var ms = new List<int>();
             var watch = Stopwatch.StartNew();
-            while (ms.Count < 25 && watch.Elapsed.TotalSeconds < 30) ms.Add(int.Parse(Probe().Split('(', ' ')[2]));
+            while (ms.Count < 50 && watch.Elapsed.TotalSeconds < 45) ms.Add(int.Parse(Probe().Split('(', ' ')[2]));
             ms.Sort();
-            Console.WriteLine($"INFO uncached check in plugin, n={ms.Count}: median {ms[ms.Count / 2]} ms, max {ms[^1]} ms (target < 50)");
+            Console.WriteLine($"INFO uncached check in plugin, n={ms.Count}: median {ms[ms.Count / 2]} ms (target < 50), p90 {ms[ms.Count * 9 / 10]} ms (target < 100), max {ms[^1]} ms");
         }
         finally
         {

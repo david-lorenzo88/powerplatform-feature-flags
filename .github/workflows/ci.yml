@@ -43,5 +43,8 @@ jobs:
       - name: Build the deployment tool
         run: dotnet build tools/deploy
 
+      - name: Sample flow is valid JSON
+        run: node -e "JSON.parse(require('fs').readFileSync('samples/flows/check-flag.json'))"
+
       - name: JavaScript tests
         run: node --test tests/js/featureflags.test.js tests/js/admin.test.js

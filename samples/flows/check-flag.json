@@ -1,0 +1,91 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": { "connectionReferenceLogicalName": "pdw_featureflagssample_dataverse" },
+        "api": { "name": "shared_commondataserviceforapps" }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": { "defaultValue": {}, "type": "Object" },
+        "$authentication": { "defaultValue": {}, "type": "SecureObject" }
+      },
+      "triggers": {
+        "manual": {
+          "type": "Request",
+          "kind": "Button",
+          "inputs": { "schema": { "type": "object", "properties": {}, "required": [] } }
+        }
+      },
+      "actions": {
+        "Check_the_flag": {
+          "runAfter": {},
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "PerformUnboundAction",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": { "actionName": "pdw_GetFeature", "item/FeatureKey": "sample.order-form" },
+            "authentication": "@parameters('$authentication')"
+          }
+        },
+        "Run_the_active_version": {
+          "runAfter": { "Check_the_flag": [ "Succeeded" ] },
+          "type": "Switch",
+          "expression": "@outputs('Check_the_flag')?['body/ActiveVersion']",
+          "cases": {
+            "Off": {
+              "case": 0,
+              "actions": {
+                "Stop_because_the_feature_is_off": {
+                  "type": "Terminate",
+                  "inputs": { "runStatus": "Cancelled" }
+                }
+              }
+            },
+            "Version_1": {
+              "case": 1,
+              "actions": {
+                "Create_order_the_v1_way": {
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "CreateRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": { "entityName": "pdw_sampleorders", "item/pdw_name": "From the flow (v1)" },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "actions": {
+              "Create_order_the_newest_way": {
+                "type": "OpenApiConnection",
+                "inputs": {
+                  "host": {
+                    "connectionName": "shared_commondataserviceforapps",
+                    "operationId": "CreateRecord",
+                    "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                  },
+                  "parameters": { "entityName": "pdw_sampleorders", "item/pdw_name": "From the flow (v2)" },
+                  "authentication": "@parameters('$authentication')"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "schemaVersion": "1.0.0.0"
+}

@@ -1,8 +1,8 @@
-// Usage: dotnet run --project tools/deploy -- <inspect|deploy|verify|sync|verify-sync|verify-rules|verify-app|verify-audit|verify-roles|ribbon|wait-rebuild|set> <https://org.crm.dynamics.com> <user> [off|1|2 | first deploy step | module key]
+// Usage: dotnet run --project tools/deploy -- <inspect|deploy|verify|sync|verify-sync|verify-rules|verify-app|verify-audit|verify-roles|export|import|verify-managed|ribbon|wait-rebuild|set> <https://org.crm.dynamics.com> <user> [off|1|2 | first deploy step | module key | version]
 using Microsoft.PowerPlatform.Dataverse.Client;
 using Microsoft.Crm.Sdk.Messages;
 
-if (args.Length < 3) { Console.Error.WriteLine("Usage: <inspect|deploy|verify|sync|verify-sync|verify-rules|verify-app|verify-audit|verify-roles|ribbon|wait-rebuild|set> <url> <user> [off|1|2]"); return 2; }
+if (args.Length < 3) { Console.Error.WriteLine("Usage: <inspect|deploy|verify|sync|verify-sync|verify-rules|verify-app|verify-audit|verify-roles|export|import|verify-managed|ribbon|wait-rebuild|set> <url> <user> [off|1|2]"); return 2; }
 var (verb, url, user) = (args[0], new Uri(args[1]), args[2]);
 var cache = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PdwFeatureFlagsDeploy", "token");
 Directory.CreateDirectory(Path.GetDirectoryName(cache)!);
@@ -34,6 +34,9 @@ switch (verb)
     case "verify-app": return new SyncVerifier(client).RunApp();
     case "verify-audit": return new AuditVerifier(client).Run();
     case "verify-roles": return new SyncVerifier(client).RunRoles(args.ElementAtOrDefault(3) ?? SyncVerifier.DefaultTestUser);
+    case "export": return Release.Export(client, Directory.GetCurrentDirectory(), args.ElementAtOrDefault(3));
+    case "import": return Release.Import(client, Directory.GetCurrentDirectory());
+    case "verify-managed": return Release.Verify(client);
     case "verify": return new Verifier(client).Run();
     case "set" when args.Length > 3 && (args[3] is "off" or "1" or "2"):
         new Verifier(client).Set(args[3] == "off" ? 0 : int.Parse(args[3]));

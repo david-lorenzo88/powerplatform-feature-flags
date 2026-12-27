@@ -4,3 +4,5 @@ node_modules/
 *.user
 
 pdw.snk
+out/
+src/solution/**/*.dll
