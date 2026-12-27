@@ -12,6 +12,7 @@ This is a prototype. It has been tested in one development environment and one m
 | Replacing behaviour that is already live | A new **version** of the existing flag, or a flag with version 1 as the old behaviour |
 | An experiment that may be thrown away | A flag, off by default, with a removal date |
 | A URL, threshold, mailbox or other setting | An environment variable |
+| One yes/no value read only by form scripts, with no versions or dependencies | A native [setting definition](https://learn.microsoft.com/en-us/power-apps/maker/data-platform/create-edit-configure-settings) may be enough |
 | Hiding something from some users | A security role. Flags apply to a whole environment |
 | A new table, column or relationship | No flag. Ship it as an additive change that the old behaviour ignores |
 | A small fix that everybody should get | No flag |
@@ -154,6 +155,7 @@ QA and TEST are for trying things, and what is there may never reach PRO. UAT an
 - **Ship and activate separately.** A fix can go to PRO while the experiment travels with it, switched off.
 - **Test UAT with PRO's settings.** With everything on, you would be accepting a combination that PRO will not run.
 - **Off is not absent.** Tables, columns, views and sitemap entries arrive in PRO even if the feature is off. If something must not be in PRO at all, keep it out of the solution.
+- **Copying an environment copies its flags**, because they are rows. Before refreshing TEST from PRO, write down the flags of TEST, and set them again afterwards.
 - **Compare environments yourself.** There is no central view of several environments. Before a release, check the **Enabled** view of the admin app in UAT and PRO.
 
 ## 6. Test it
