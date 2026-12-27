@@ -31,6 +31,7 @@ sealed partial class Deployer(ServiceClient c, string root, string startAt = nul
         Step("Flow", Flow);
         Step("Plugin step state", EnsureStepActive);
         Step("App", App);
+        Step("Sample page", SamplePage);
         Step("Admin app", AdminAppStep);
         Step("Publish", Publish);
         Step("Flag data", Data);
@@ -484,6 +485,23 @@ sealed partial class Deployer(ServiceClient c, string root, string startAt = nul
         var components = new EntityReferenceCollection { new("sitemap", map) };
         foreach (var form in Forms) components.Add(new("systemform", form));
         c.Execute(new AddAppComponentsRequest { AppId = app, Components = components });
+    }
+
+    // Pages can only be created in Studio. An app can open a page only if it is registered as one of its elements.
+    void SamplePage()
+    {
+        const string title = "PDW Sample Page";
+        var page = Find("canvasapp", "displayname", title, "name");
+        if (page == null) { Console.WriteLine($"  '{title}' is not here; see samples/pages/sample-page.md"); return; }
+        var app = Find("appmodule", "uniquename", "pdw_FeatureFlagsSample")!.Id;
+        var name = $"pdw_pdw_FeatureFlagsSample_canvasappid_{page["name"]}";
+        CreateOnce(new Entity("appelement")
+        {
+            ["uniquename"] = name, ["name"] = name,
+            ["parentappmoduleid"] = new EntityReference("appmodule", app), ["canvasappid"] = new EntityReference("canvasapp", page.Id)
+        }, "uniquename", Sample);
+        PublishXml($"<appmodules><appmodule>{app:D}</appmodule></appmodules>");
+        Console.WriteLine($"  https://{c.ConnectedOrgUriActual.Host.Replace(".api.", ".")}/main.aspx?appid={app:D}&pagetype=custom&name={page["name"]}");
     }
 
     void Publish()
