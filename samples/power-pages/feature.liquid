@@ -1,0 +1,10 @@
+{% comment %}
+  Web template "PDW Feature". Sets pdw_version to the active version, or 0 when the feature is off or could not be read.
+  Usage: {% include 'PDW Feature' feature: 'sales.quote-approval' %}
+{% endcomment %}
+{% assign pdw_version = 0 %}
+{% capture pdw_input %}{"feature":"{{ feature }}"}{% endcapture %}
+{% serverlogic name: 'pdw-feature-flags', operation: 'check', input: pdw_input, output: pdw_result %}
+{% if pdw_result.success and pdw_result.data.isEnabled %}
+  {% assign pdw_version = pdw_result.data.activeVersion %}
+{% endif %}

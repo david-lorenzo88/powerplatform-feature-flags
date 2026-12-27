@@ -46,7 +46,7 @@ sealed partial class Deployer
     static string When(string attribute, string op, string value = null) =>
         $"<condition attribute=\"{attribute}\" operator=\"{op}\"{(value == null ? "" : $" value=\"{value}\"")} />";
 
-    Guid NewView(Guid id, string table, string name, string columns, string body, string order, bool distinct = false)
+    Guid NewView(Guid id, string table, string name, string columns, string body, string order, bool distinct = false, string solution = Core)
     {
         var row = new Entity("savedquery", id)
         {
@@ -55,7 +55,7 @@ sealed partial class Deployer
         if (Find("savedquery", "savedqueryid", id) != null) { c.Update(row); return id; }
         row["returnedtypecode"] = table;
         row["querytype"] = 0;
-        c.Execute(new CreateRequest { Target = row, ["SolutionUniqueName"] = Core });
+        c.Execute(new CreateRequest { Target = row, ["SolutionUniqueName"] = solution });
         return id;
     }
 
@@ -177,7 +177,8 @@ sealed partial class Deployer
             Section("settings", "Settings in this environment", Field("pdw_isenabled", "Enabled", "bool", true), Field("pdw_activeversionid", "Active version", "lookup", true)) +
             Section("manifest", "From the manifest", Field("pdw_name", "Name", "text"), Field("pdw_key", "Key", "text"), Field("pdw_moduleid", "Module", "lookup"),
                 Field("pdw_description", "Description", "memo"), Field("pdw_ownername", "Owner", "text"), Field("pdw_lifecycle", "Lifecycle", "choice"),
-                Field("pdw_plannedremovaldate", "Planned removal date", "date"), Field("pdw_defaultenabled", "Default enabled", "bool"), Field("pdw_defaultversion", "Default version", "whole")),
+                Field("pdw_plannedremovaldate", "Planned removal date", "date"), Field("pdw_defaultenabled", "Default enabled", "bool"), Field("pdw_defaultversion", "Default version", "whole")) +
+            Section("components_section", "Flows and views that follow this flag", Field("pdw_componentstatus", "Last check", "memo")),
             Section("versions_section", "Versions", SubGrid("versions", "Versions", "pdw_featureversion", "pdw_featureversion_pdw_featureid", views.Versions)) +
             Section("requires_section", "Requires", SubGrid("requires", "Requires", "pdw_featuredependency", "pdw_featuredependency_pdw_featureid", RequiresView)) +
             Section("requiredby_section", "Required by", SubGrid("requiredby", "Required by", "pdw_featuredependency", "pdw_featuredependency_pdw_requiredfeatureid", RequiredByView))),

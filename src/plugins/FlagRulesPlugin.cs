@@ -22,6 +22,9 @@ namespace Pdw.FeatureFlags.Plugins
             ["pdw_featuredependency"] = new string[0]
         };
 
+        // Written by ComponentSwitch, which works outside the sync. It only informs, so it needs no protection.
+        private const string StatusColumn = "pdw_componentstatus";
+
         public void Execute(IServiceProvider provider)
         {
             var context = (IPluginExecutionContext)provider.GetService(typeof(IPluginExecutionContext));
@@ -42,7 +45,7 @@ namespace Pdw.FeatureFlags.Plugins
         private static void RejectShippedColumns(IOrganizationService service, Entity target, string[] local)
         {
             var columns = target.Attributes.Keys
-                .Where(c => (c.StartsWith("pdw_", StringComparison.Ordinal) && c != target.LogicalName + "id" && !local.Contains(c)) || c == "statecode")
+                .Where(c => (c.StartsWith("pdw_", StringComparison.Ordinal) && c != target.LogicalName + "id" && c != StatusColumn && !local.Contains(c)) || c == "statecode")
                 .ToArray();
             if (columns.Length == 0) return;
             var current = service.Retrieve(target.LogicalName, target.Id, new ColumnSet(columns));

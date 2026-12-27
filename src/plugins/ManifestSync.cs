@@ -35,7 +35,7 @@ namespace Pdw.FeatureFlags.Plugins
     public sealed class ManifestSync
     {
         // Change this prefix when the sync logic changes, so that every manifest is applied again.
-        private const string HashPrefix = "1:";
+        private const string HashPrefix = "2:";
         private const int LifecycleBase = 721000000;
         private const int Retired = LifecycleBase + 2;
         private static readonly Regex ResourceName = new Regex(@"^[a-z0-9]+_/featureflags/(?<module>[a-z0-9-]+)\.manifest\.js$", RegexOptions.IgnoreCase);
@@ -103,9 +103,20 @@ namespace Pdw.FeatureFlags.Plugins
                 Apply(Find(_graph.Modules, source.Result.Key), new Entity { ["pdw_manifesthash"] = complete ? source.Hash : null, ["pdw_lastsyncedon"] = _now });
             }
             EnableDefaults(enableWhenMet);
+            RequestComponentCheck(sources);
             CheckEnvironment(sources);
             AddWarnings(sources, only.Length == 0);
             return _result;
+        }
+
+        /// <summary>
+        /// Importing a solution turns its views on again, whatever the flag says. So every run asks for a
+        /// check, even if the manifest did not change. Writing this column starts ComponentSwitchPlugin.
+        /// </summary>
+        private void RequestComponentCheck(List<Source> sources)
+        {
+            foreach (var source in sources.Where(s => s.Valid && s.Manifest.Features.Any(f => f.Components?.Count > 0)))
+                Apply(Find(_graph.Modules, source.Result.Key), new Entity { ["pdw_componentsrequestedon"] = _now });
         }
 
         /// <summary>
@@ -229,8 +240,10 @@ namespace Pdw.FeatureFlags.Plugins
                     ["pdw_lifecycle"] = new OptionSetValue(LifecycleBase + Array.IndexOf(Manifest.Lifecycles, f.Lifecycle ?? "development")),
                     ["pdw_plannedremovaldate"] = f.RemovalDate,
                     ["pdw_defaultenabled"] = f.Default.Enabled,
-                    ["pdw_defaultversion"] = f.Default.Version
+                    ["pdw_defaultversion"] = f.Default.Version,
+                    ["pdw_components"] = ManifestComponent.Write(f.Components)
                 };
+                if (values["pdw_components"] == null) values["pdw_componentstatus"] = null;
                 var feature = Find(_graph.Features, f.Key);
                 var isNew = feature == null;
                 if (isNew)
@@ -249,7 +262,8 @@ namespace Pdw.FeatureFlags.Plugins
 
             var listed = new HashSet<string>(m.Features.Select(f => f.Key));
             foreach (var gone in _graph.Features.Where(f => Ref(f, "pdw_moduleid") == module.Id && !listed.Contains(f.GetAttributeValue<string>("pdw_key"))))
-                Apply(gone, new Entity { ["pdw_lifecycle"] = new OptionSetValue(Retired) });
+                // Its components stay as they are: nothing says any more what they should be.
+                Apply(gone, new Entity { ["pdw_lifecycle"] = new OptionSetValue(Retired), ["pdw_components"] = null, ["pdw_componentstatus"] = null });
         }
 
         private void SyncVersions(Entity feature, ManifestFeature f)
@@ -334,6 +348,10 @@ namespace Pdw.FeatureFlags.Plugins
         private void AddWarnings(List<Source> sources, bool all)
         {
             var synced = new HashSet<string>(sources.Select(s => s.Result.Key));
+            foreach (var shared in _graph.Features
+                .SelectMany(f => ManifestComponent.Read(f.GetAttributeValue<string>("pdw_components")).Select(c => new { c.Key, Feature = FlagGraph.KeyOf(f) }))
+                .GroupBy(x => x.Key).Where(g => g.Count() > 1))
+                _result.Warnings.Add($"Component '{shared.Key}' is controlled by several features: {string.Join(", ", shared.Select(x => x.Feature))}.");
             foreach (var module in _graph.Modules)
             {
                 var moduleKey = module.GetAttributeValue<string>("pdw_key");

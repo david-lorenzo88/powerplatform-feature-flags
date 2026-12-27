@@ -12,12 +12,12 @@ Deploy features dark, then enable or disable them per module in each environment
 |---|---|
 | Versioning | A feature has numbered versions (1, 2, 3...). Each environment selects one active version. |
 | Targeting | Environment only: everyone in an environment gets the same result. |
-| Enforcement | Every check lives in code or inside the component. Toggling a flag never activates or deactivates components. |
+| Enforcement | Every check lives in code or inside the component. The exceptions are cloud flows and views that the manifest assigns to a feature: the flag turns those on and off, because they cannot check it in time. See "Components that follow a flag". |
 | Values | Definitions and defaults ship with each module. On/off and active version are local and never overwritten by a deployment. |
 | New version shipped | The environment stays on its current version until an admin changes it. |
 | Missing or unreadable flag | Off, and logged. |
 | Admin UI | Model-driven app only. |
-| Views | Gated by the forms, buttons, scripts and pages that open them. |
+| Views | Turned on and off with the flag if the manifest assigns them to a feature. Otherwise gated by the forms, buttons, scripts and pages that open them. |
 | Prefix | `pdw` |
 | Extras | Module master switch, dependencies, auditing, lifecycle and expiry. |
 
@@ -45,6 +45,7 @@ All tables are organization-owned. "Shipped" columns are written only by manifes
 | `pdw_name`, `pdw_solutionname` | Shipped | |
 | `pdw_manifesthash`, `pdw_lastsyncedon` | Sync | Skips unchanged manifests |
 | `pdw_environmentid` | Sync | The environment the flags were last confirmed for |
+| `pdw_componentsrequestedon` | Sync | Writing it starts a check of the module's flows and views |
 | `pdw_isenabled` | **Local** | Master switch; initially on |
 
 ### `pdw_feature`
@@ -56,6 +57,8 @@ All tables are organization-owned. "Shipped" columns are written only by manifes
 | `pdw_defaultenabled`, `pdw_defaultversion` | Shipped | Used only when the feature is first created |
 | `pdw_ownername`, `pdw_plannedremovaldate` | Shipped | |
 | `pdw_lifecycle` | Shipped | In development, Released, Retired |
+| `pdw_components` | Shipped | JSON list of the flows and views that follow the flag |
+| `pdw_componentstatus` | Component switch | Result of its last check |
 | `pdw_isenabled` | **Local** | |
 | `pdw_activeversionid` | **Local** | Lookup to a version of the same feature |
 
@@ -90,7 +93,11 @@ Name: `<prefix>_/featureflags/<module>.manifest.js`. The content is JSON; `.js` 
         { "number": 1, "description": "Single approver" },
         { "number": 2, "description": "Approval matrix" }
       ],
-      "requires": [{ "feature": "core.approvals", "minVersion": 1 }]
+      "requires": [{ "feature": "core.approvals", "minVersion": 1 }],
+      "components": [
+        { "type": "flow", "id": "<workflow id>", "name": "Send quote for approval" },
+        { "type": "view", "id": "<saved query id>", "name": "Quotes by approver", "minVersion": 2 }
+      ]
     }
   ]
 }
@@ -138,28 +145,57 @@ All are unbound **Actions**. Power Automate's Dataverse connector cannot call Fu
 | Artifact | Where the check goes |
 |---|---|
 | Plugin, Custom API, custom workflow activity | C# SDK at the start of `Execute` |
-| Cloud flow | "Perform an unbound action" `pdw_GetFeature` first, then Condition or Switch on `ActiveVersion` |
+| Cloud flow | "Perform an unbound action" `pdw_GetFeature` first, then Condition or Switch on `ActiveVersion`. Assign the flow to the feature as well if it should not even start while the feature is off |
 | Form | JavaScript in OnLoad. New controls are **hidden by default** and shown when on, which avoids flicker and fails safe |
 | Form per version, including double-click from a view | Form router: grid open command plus OnLoad guard. See "Opening a form by version" |
 | Command button | JavaScript enable rule returning a Promise |
 | Web resource, HTML page | JavaScript library |
 | PCF control | Host passes state as an input property |
+| Code app | Generated service of `pdw_GetFeature`, with [the helper](../samples/code-apps/README.md) for caching and safe failure |
 | Custom page, canvas app | Add the `Environment` data source, call `pdw_GetFeature` in `OnVisible`, store the result in a variable and read it with `Coalesce(flag.ActiveVersion, 0)`, because a blank version does not match `0`. Connect at least one Dataverse table too |
 | Classic workflow | "Perform Action" step calling `pdw_GetFeature` |
 | Business rule | Cannot call an API. Use a form script or plugin when the logic must be flagged |
 | Business process flow | Form script controls visibility |
-| View, dashboard, sitemap entry | Cannot run a check. Gate the button, form or page that opens it |
+| View | Assign it to the feature in the manifest. The table's default view cannot be turned off |
+| Dashboard, sitemap entry | Cannot run a check. Gate the button, form or page that opens it |
 | Copilot Studio agent | Call the action, or a flow that checks it |
-| Power Pages | Check server-side in the plugin or flow behind the page. Page-level hiding needs its own design |
+| Power Pages | Server logic called from Liquid, so that hidden content never reaches the browser. See [the sample](../samples/power-pages/README.md). Check in the plugin or flow behind the page too |
 | External integration | Call the API through the Dataverse Web API |
 | Table, column, relationship, security role | Not flagged. Ship as additive, backward-compatible changes |
 
 **Known limits**
 
-- A disabled feature's view can still appear in the table's view selector, and its sitemap entry remains visible. A sitemap entry can point to a custom page that shows a "not available" message.
-- A flow still triggers and consumes a run before it checks its flag.
+- A disabled feature's sitemap entry remains visible. It can point to a custom page that shows a "not available" message.
+- A view or flow that is not assigned to the feature in the manifest behaves as before: the view stays in the selector, and the flow consumes a run before it checks its flag.
+- The JavaScript library always asks the server. Without a connection, for example in mobile offline, features are off once the 5-minute cache expires.
 - Hiding UI is not security. Anything that must not happen while a feature is off also needs a server-side check.
 - Power Fx commands do not fully support Dataverse actions with parameters, so command buttons use JavaScript.
+
+### Components that follow a flag
+
+A view cannot check a flag, and a flow can only do so once it is running. The manifest can therefore assign both to a feature, and the flag turns them on and off.
+
+| Property | Meaning |
+|---|---|
+| `type` | `flow` (cloud flow) or `view` (public view) |
+| `id` | Its ID, which is the same in every environment the solution goes to |
+| `name` | Optional; used in messages |
+| `minVersion` | First version that uses it. 1 if missing. **0** means that it is also on while the feature is off |
+| `maxVersion` | Last version that uses it. No limit if missing |
+
+A flow that version 1 replaces has `"minVersion": 0, "maxVersion": 0`: it runs until the feature is turned on, and again if it is turned off.
+
+An asynchronous plug-in step does the work after a change of the feature or the module switch, and after every sync:
+
+- **It never blocks a flag.** It runs outside the transaction, so a flow that cannot start does not undo the change. The result is on the feature's form, under **Last check**.
+- **Components follow seconds later**, when the system job runs. A flow that must not do something while the feature is off still needs its own check.
+- **It reads the current state**, so late or repeated jobs lead to the same result. Components that are already right are not written.
+- **The sync repeats the check even if the manifest did not change**, because Dataverse solutions do not carry the state of a view: every import turns it on again.
+- **A flow is switched as its owner.** Only a user with access to the flow's connections can turn it on. If a team owns the flow, the system user is used, which probably cannot.
+- **The flag owns the state.** A flow turned off by hand is turned on again by the next sync or change. When a component leaves the manifest, or its feature is retired, it stays as it is.
+- One feature per component. A manifest that repeats one is invalid; if two modules claim the same one, the sync warns.
+
+Changing the state of a managed component adds an unmanaged layer to it. What that means for later upgrades is listed under "To prove".
 
 ### C#
 
@@ -244,6 +280,7 @@ An unknown higher version should run the newest implementation the component has
 
 | Caller | Cache | Longest delay after a toggle |
 |---|---|---|
+| Flows and views in the manifest | None; a system job follows each change | Until the job has run, normally seconds |
 | C# SDK | Static, per sandbox worker | 60 seconds |
 | JavaScript | Per browser session, loaded by module | 5 minutes |
 | Flow, custom page | None by default; one call per run or app start | Next run or app start |
@@ -286,7 +323,7 @@ Deployment service principals need the administrator role.
 
 ### Auditing and lifecycle
 
-Auditing is enabled on the module and feature tables, for every column except `pdw_manifesthash`, `pdw_lastsyncedon` and `pdw_environmentid`. Dataverse creates lookup columns with auditing off, so the deployment turns it on for each column; otherwise changes of active version would not be recorded.
+Auditing is enabled on the module and feature tables, for every column except those that only the sync and the component switch write. Dataverse creates lookup columns with auditing off, so the deployment turns it on for each column; otherwise changes of active version would not be recorded.
 
 It records changes only if auditing is also on at environment level. The deployment never changes that setting, because it affects other tables and uses log storage. Both forms show a warning while it is off. Changes made before it was turned on cannot be recovered. After switching it on, allow a few minutes: changes made about 30 seconds later were not recorded in the prototype, and new entries can take around 20 seconds to appear. A form can also show the old warning once, until it is loaded again.
 
@@ -357,7 +394,12 @@ These are assumptions, not confirmed in the Microsoft documentation checked:
 6. The command receives the clicked record through the `SelectedControlSelectedItemReferences` parameter. The documentation does not say how the record is passed.
 7. `openForm` honours `formId` for an existing record, even when the user last used another form.
 
-If 5, 6 or 7 fails, the OnLoad guard alone still opens the right form, with a visible redirect. If 1 fails, the solution adds a minimal "caller" role. If 2 fails, manifests move to an XML web resource.
+8. The flow's owner can turn it on through a plug-in that acts as that user.
+9. A view that is turned off leaves the view selector without publishing the table. The plug-in does not publish, because that would also publish other people's pending changes.
+10. The state of a managed flow or view can be changed this way, and later upgrades still update its definition.
+11. A Power Pages visitor who is not signed in can call `pdw_GetFeature` through server logic.
+
+If 8 fails, the deployment tool can switch flows as the signed-in user instead. If 5, 6 or 7 fails, the OnLoad guard alone still opens the right form, with a visible redirect. If 1 fails, the solution adds a minimal "caller" role. If 2 fails, manifests move to an XML web resource.
 
 ### Prototype results
 
@@ -379,6 +421,7 @@ Tested from 2026-12-22 to 2026-12-27 in a Dataverse development environment.
 | 6. Clicked record reaches the command | Works, using the "Open by version" button on a main view |
 | 7. `openForm` with `formId` | Works: the button opened v2 directly although v1 was the last form used |
 | Copied environments, flags files, application sign-in | Covered by automated tests with simulated data. Not yet tried in Dataverse |
+| Components that follow a flag, code app helper, Power Pages sample | Covered by automated tests with simulated data. Not yet tried in Dataverse, so 8 to 11 are open. `verify-components` answers 8, and 10 for the change itself |
 | Cloud flow | Works: the sample flow checks the flag with "Perform an unbound action" and was run with the feature off, on v1 and on v2. Its connection must be chosen before it can be turned on |
 | OnLoad guard | Works after a double-click without the command, and for a link that names the wrong form. After a double-click, the previously used form shows for 1 to 2 seconds before the redirect |
 

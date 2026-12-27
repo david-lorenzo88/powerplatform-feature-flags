@@ -31,6 +31,7 @@ namespace Pdw.FeatureFlags.Tests
             var q = (QueryExpression)query;
             return new EntityCollection(Rows.Where(r => r.LogicalName == q.EntityName && q.Criteria.Conditions.All(c =>
             {
+                if (c.Operator == ConditionOperator.Equal && c.Values[0] is Guid id) return r.Id == id;
                 var value = r.GetAttributeValue<string>(c.AttributeName) ?? "";
                 return c.Operator == ConditionOperator.Like
                     ? Regex.IsMatch(value, "^" + Regex.Escape((string)c.Values[0]).Replace("%", ".*") + "$", RegexOptions.IgnoreCase)

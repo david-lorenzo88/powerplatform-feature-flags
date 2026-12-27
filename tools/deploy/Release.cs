@@ -133,7 +133,7 @@ static class Release
         steps.Criteria.AddCondition("name", ConditionOperator.BeginsWith, "PDW ");
         var found = c.RetrieveMultiple(steps).Entities;
         var off = found.Where(s => s.GetAttributeValue<OptionSetValue>("statecode").Value != 0).Select(s => (string)s["name"]).ToArray();
-        Check("all 9 plug-in steps are installed and enabled", found.Count == 9 && off.Length == 0, $"{found.Count} found, disabled: {string.Join(", ", off)}");
+        Check("all 11 plug-in steps are installed and enabled", found.Count == 11 && off.Length == 0, $"{found.Count} found, disabled: {string.Join(", ", off)}");
         if (failed > 0) return 1;
 
         var results = new List<(string Name, int Code)>();
@@ -142,6 +142,7 @@ static class Release
         Run("sync", () => new SyncVerifier(c).Run());
         Run("rules", () => new SyncVerifier(c).RunRules());
         Run("state", () => new SyncVerifier(c).RunState());
+        Run("components", () => new SyncVerifier(c).RunComponents(null));
         Run("app", () => new SyncVerifier(c).RunApp());
         Console.WriteLine("== summary");
         foreach (var r in results) Console.WriteLine($"{(r.Code == 0 ? "PASS" : "FAIL")} {r.Name}");

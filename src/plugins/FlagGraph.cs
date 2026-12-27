@@ -15,7 +15,7 @@ namespace Pdw.FeatureFlags.Plugins
         {
             Modules = Load(service, "pdw_module", "pdw_key", "pdw_name", "pdw_solutionname", "pdw_manifesthash", "pdw_environmentid", "pdw_isenabled");
             Features = Load(service, "pdw_feature", "pdw_key", "pdw_moduleid", "pdw_name", "pdw_description", "pdw_ownername", "pdw_lifecycle",
-                "pdw_plannedremovaldate", "pdw_defaultenabled", "pdw_defaultversion", "pdw_isenabled", "pdw_activeversionid");
+                "pdw_plannedremovaldate", "pdw_defaultenabled", "pdw_defaultversion", "pdw_isenabled", "pdw_activeversionid", "pdw_components", "pdw_componentstatus");
             Versions = Load(service, "pdw_featureversion", "pdw_featureid", "pdw_number", "pdw_name", "pdw_description", "pdw_isavailable");
             Dependencies = Load(service, "pdw_featuredependency", "pdw_featureid", "pdw_requiredfeatureid", "pdw_minimumversion");
         }
@@ -27,6 +27,12 @@ namespace Pdw.FeatureFlags.Plugins
 
         public Entity ModuleOf(Entity feature) => Modules.FirstOrDefault(m => m.Id == Ref(feature, "pdw_moduleid"));
         public Entity ActiveVersion(Entity feature) => Versions.FirstOrDefault(v => v.Id == Ref(feature, "pdw_activeversionid"));
+        /// <summary>The same answer as FlagEvaluator: the active version, or 0 when the feature is off.</summary>
+        public int EffectiveVersion(Entity feature)
+        {
+            var active = ActiveVersion(feature);
+            return IsOn(ModuleOf(feature)) && IsOn(feature) && active != null ? Number(active) : 0;
+        }
         public IEnumerable<Entity> VersionsOf(Entity feature) => Versions.Where(v => Ref(v, "pdw_featureid") == feature.Id);
         public IEnumerable<Entity> DependenciesOf(Entity feature) => Dependencies.Where(d => Ref(d, "pdw_featureid") == feature.Id);
 

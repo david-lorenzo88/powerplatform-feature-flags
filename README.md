@@ -7,7 +7,7 @@ Turn features on or off, and choose their version, per Dataverse environment. Th
 | `src/plugins` | `pdw_GetFeature`, `pdw_GetFeatures`, `pdw_SyncFeatureManifests` and the admin rules |
 | `src/sdk-csharp` | Source file to include in your own plugins |
 | `src/sdk-js` | JavaScript flag library and form router, and the admin app's script |
-| `samples` | Sample table's plugin, form script and manifest, a flow, a page and a pipeline |
+| `samples` | Sample table's plugin, form script and manifest, a flow, a page, a code app helper, Power Pages server logic and a pipeline |
 | `tools/deploy` | Creates and checks the prototype in an environment |
 
 The custom page sample is described in [samples/pages/sample-page.md](samples/pages/sample-page.md).
@@ -77,6 +77,16 @@ dotnet run --project tools/deploy -- flags-apply https://yourtest.crm.dynamics.c
 **After copying an environment**, its flags are those of the source. The app and `sync` warn until somebody confirms them. Export the flags of the target before the copy; afterwards, import its solutions if they were newer, run `sync` and then `flags-apply`, which also confirms them. Without a file, check the flags in the app and select **Sync**, which asks for the confirmation.
 
 `verify-state` checks all this with a temporary module.
+
+### Turn flows and views on and off with a flag
+
+A manifest can [list flows and views](docs/adoption-guide.md#flows-and-views) that follow a feature. To check it with two temporary views:
+
+```powershell
+dotnet run --project tools/deploy -- verify-components https://yourorg.crm.dynamics.com you@example.com
+```
+
+Add the ID of a cloud flow at the end to include flows. The check turns that flow on and off and then restores it, so use one that may run, such as the sample flow after choosing its connection.
 
 ### Sign in from a pipeline
 

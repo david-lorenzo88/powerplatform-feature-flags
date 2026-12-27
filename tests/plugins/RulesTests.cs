@@ -150,6 +150,8 @@ namespace Pdw.FeatureFlags.Tests
             Assert.Contains("pdw_featureid", Save(VersionRow(_base, 1), "pdw_featureid", _quote.ToEntityReference()));
             Assert.Contains("Enabled column", Save(_base, "statecode", new OptionSetValue(1)));
             Assert.Null(Save(_base, "pdw_featureid", _base.Id)); // the row's own id
+            Assert.Contains("pdw_components", Save(_base, "pdw_components", "[]"));
+            Assert.Null(Save(_base, "pdw_componentstatus", "checked")); // written by the component switch
         }
 
         [Fact]

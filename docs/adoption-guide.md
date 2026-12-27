@@ -62,6 +62,26 @@ The manifest is a script web resource in **your** solution, named `<prefix>_/fea
 
 `default` is used only the first time an environment sees the feature. Changing it later has no effect where the feature already exists. Keep `enabled` as `false` unless the behaviour is already live everywhere.
 
+### Flows and views
+
+A view cannot check a flag, and a flow can only do so after it has started. List them in the feature, and the flag turns them on and off:
+
+```json
+"components": [
+  { "type": "flow", "id": "<workflow id>", "name": "Send quote for approval" },
+  { "type": "view", "id": "<saved query id>", "name": "Quotes by approver", "minVersion": 2 },
+  { "type": "flow", "id": "<workflow id>", "name": "Old approval e-mail", "minVersion": 0, "maxVersion": 0 }
+]
+```
+
+- Without `minVersion`, a component is on from version 1. `0` includes "feature off", as in the last line: the old flow runs until the feature replaces it.
+- The IDs are the same in every environment. Copy them from the unpacked solution: `WorkflowId` for a flow, `savedqueryid` for a view.
+- Do not list a table's default view. It cannot be turned off.
+- Give the flow an owner who can use its connections; it is turned on as that user.
+- From now on the flag decides. If somebody turns the flow off by hand, the next sync turns it on again.
+
+The details are in [the design spec](design-spec.md#components-that-follow-a-flag).
+
 ## 4. Add the checks
 
 Check once at the start of an operation and pass the result on, so that one operation never mixes versions. Treat `0` as off, and let an unknown higher version run the newest code you have.
@@ -117,9 +137,15 @@ function canApprove() {
 
 Start with **Perform an unbound action**, `pdw_GetFeature`, and then add a Switch on `ActiveVersion`: case 0 ends the run, case 1 has the first version, and the default has the newest. See [the sample flow](../samples/flows/check-flag.json).
 
+If the flow is also [listed in the manifest](#flows-and-views), it does not start while the feature is off. Keep the check anyway: the flow is turned off a few seconds after the flag, and the Switch is what picks the version.
+
 ### Custom page
 
 Follow [the sample page](../samples/pages/sample-page.md). Read the version with `Coalesce(flag.ActiveVersion, 0)`, and connect at least one Dataverse table as well as `Environment`.
+
+### Code app and Power Pages
+
+Follow [the code app sample](../samples/code-apps/README.md) or [the Power Pages sample](../samples/power-pages/README.md). Neither has been run against Dataverse yet.
 
 ### Server side
 
@@ -154,7 +180,7 @@ QA and TEST are for trying things, and what is there may never reach PRO. UAT an
 
 - **Ship and activate separately.** A fix can go to PRO while the experiment travels with it, switched off.
 - **Test UAT with PRO's settings.** With everything on, you would be accepting a combination that PRO will not run.
-- **Off is not absent.** Tables, columns, views and sitemap entries arrive in PRO even if the feature is off. If something must not be in PRO at all, keep it out of the solution.
+- **Off is not absent.** Tables, columns and sitemap entries arrive in PRO even if the feature is off. So do its views and flows; those listed in the manifest are turned off by the sync, so run it right after the import. If something must not be in PRO at all, keep it out of the solution.
 - **Copying an environment copies its flags**, because they are rows. Before refreshing TEST from PRO, run `flags-export` on TEST; afterwards, run `sync` and `flags-apply`. The app and `sync` warn until the flags are confirmed.
 - **Compare UAT and PRO before a release.** Keep one flags file per environment in your repository and use `flags-diff`. The commands are in [the README](../README.md#keep-each-environments-flags-in-a-file).
 
@@ -176,6 +202,8 @@ The change can take up to 60 seconds to reach plugins and up to 5 minutes to rea
 
 Do this when every environment runs the same version and nobody expects to go back.
 
+Its flows and views keep the state they have when the feature leaves the manifest, so check that they are right before you sync.
+
 If the feature stays:
 
 1. Make the chosen behaviour permanent and delete the older versions from the code.
@@ -194,6 +222,7 @@ The admin app lists features past their planned removal date. Look at that view 
 - [ ] The feature is in the manifest with an owner and a planned removal date
 - [ ] It is off by default
 - [ ] Every entry point has a check, including the server side
+- [ ] Its flows and views are listed under `components`
 - [ ] Schema changes are additive, and the old behaviour ignores them
 - [ ] It was tested off, and on in each version
 - [ ] There is a work item for removing the flag
@@ -207,5 +236,6 @@ The admin app lists features past their planned removal date. Look at that view 
 | `Reason` is `NoActiveVersion` | No version is selected |
 | The sync reports an invalid manifest | Read the `errors` in its result. That module was left unchanged |
 | A change does not show in the browser | The cache lasts up to 5 minutes. Open a new tab |
+| A flow or view did not follow the flag | Open the feature and read **Last check**. If it is empty or old, look for a failed or waiting system job |
 | A plug-in never runs after an import | Its step arrived disabled. Import with activation on |
 | An old command bar is still there | See [Command bar changes can arrive late](design-spec.md#command-bar-changes-can-arrive-late) |

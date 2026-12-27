@@ -5,7 +5,7 @@ using Microsoft.Crm.Sdk.Messages;
 if (args.Length == 2 && args[0] == "flags-check") return StateCommands.CheckFile(args[1]); // needs no environment
 if (args.Length < 3)
 {
-    Console.Error.WriteLine("Usage: <inspect|deploy|verify|sync|verify-sync|verify-rules|verify-app|verify-audit|verify-roles|verify-state|flags-export|flags-diff|flags-apply|export|import|verify-managed|ribbon|wait-rebuild|set> <url> <user | app:client-id | token> [option]");
+    Console.Error.WriteLine("Usage: <inspect|deploy|verify|sync|verify-sync|verify-rules|verify-app|verify-audit|verify-roles|verify-state|verify-components|flags-export|flags-diff|flags-apply|export|import|verify-managed|ribbon|wait-rebuild|set> <url> <user | app:client-id | token> [option]");
     Console.Error.WriteLine("       flags-check <file>");
     return 2;
 }
@@ -35,6 +35,7 @@ switch (verb)
     case "verify-audit": return new AuditVerifier(client).Run();
     case "verify-roles": return new SyncVerifier(client).RunRoles(args.ElementAtOrDefault(3) ?? SyncVerifier.DefaultTestUser);
     case "verify-state": return new SyncVerifier(client).RunState();
+    case "verify-components": return new SyncVerifier(client).RunComponents(args.ElementAtOrDefault(3));
     case "flags-export" when args.Length > 3: return StateCommands.Export(client, args[3]);
     case "flags-diff" when args.Length > 3: return StateCommands.Diff(client, args[3]);
     case "flags-apply" when args.Length > 3: return StateCommands.Apply(client, args[3]);

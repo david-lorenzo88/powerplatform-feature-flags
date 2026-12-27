@@ -27,6 +27,7 @@ sealed partial class Deployer(ServiceClient c, string root, string startAt = nul
         Step("Security roles", Roles);
         Step("Web resources", WebResources);
         Step("Forms", CreateForms);
+        Step("Sample view", SampleView);
         Step("Grid open command", Ribbon);
         Step("Flow", Flow);
         Step("Plugin step state", EnsureStepActive);
@@ -182,9 +183,11 @@ sealed partial class Deployer(ServiceClient c, string root, string startAt = nul
         Table(Core, "pdw_module", "Module", "Modules", Text("pdw_key", "Key"), Bool("pdw_isenabled", "Enabled", true),
             Text("pdw_solutionname", "Solution"), Text("pdw_manifesthash", "Manifest hash"),
             Text("pdw_environmentid", "Environment of the flags"),
+            new DateTimeAttributeMetadata { SchemaName = "pdw_componentsrequestedon", DisplayName = L("Component check requested on"), Format = DateTimeFormat.DateAndTime },
             new DateTimeAttributeMetadata { SchemaName = "pdw_lastsyncedon", DisplayName = L(LastChanged), Format = DateTimeFormat.DateAndTime });
         Table(Core, "pdw_feature", "Feature", "Features", Text("pdw_key", "Key"), Bool("pdw_isenabled", "Enabled", false),
             Memo("pdw_description", "Description"), Text("pdw_ownername", "Owner"),
+            new MemoAttributeMetadata { SchemaName = "pdw_components", DisplayName = L("Component list"), MaxLength = 100000 }, Memo("pdw_componentstatus", "Components"),
             Bool("pdw_defaultenabled", "Default enabled", false), Whole("pdw_defaultversion", "Default version"),
             new DateTimeAttributeMetadata
             {
@@ -286,11 +289,18 @@ sealed partial class Deployer(ServiceClient c, string root, string startAt = nul
         foreach (var table in FlagTables)
             foreach (var message in new[] { "Create", "Update" })
                 PreOperation($"PDW rules: {message} of {table}", rules, message, table, Core);
+
+        // Asynchronous: turning a flow on can be slow or fail, and neither may affect the flag change.
+        var components = PluginType(core, "Pdw.FeatureFlags.Plugins.ComponentSwitchPlugin");
+        RegisterStep("PDW components: change of pdw_feature", components, "Update", "pdw_feature", Core, 40, true, "pdw_isenabled,pdw_activeversionid");
+        RegisterStep("PDW components: change of pdw_module", components, "Update", "pdw_module", Core, 40, true, "pdw_isenabled,pdw_componentsrequestedon");
     }
 
     static readonly string[] FlagTables = { "pdw_module", "pdw_feature", "pdw_featureversion", "pdw_featuredependency" };
 
-    void PreOperation(string name, Guid type, string messageName, string table, string solution)
+    void PreOperation(string name, Guid type, string messageName, string table, string solution) => RegisterStep(name, type, messageName, table, solution, 20, false, null);
+
+    void RegisterStep(string name, Guid type, string messageName, string table, string solution, int stage, bool async, string columns)
     {
         var message = Find("sdkmessage", "name", messageName)!.Id;
         var fq = new QueryExpression("sdkmessagefilter");
@@ -298,7 +308,8 @@ sealed partial class Deployer(ServiceClient c, string root, string startAt = nul
         fq.Criteria.AddCondition("primaryobjecttypecode", ConditionOperator.Equal, table);
         CreateOnce(new Entity("sdkmessageprocessingstep")
         {
-            ["name"] = name, ["stage"] = new OptionSetValue(20), ["mode"] = new OptionSetValue(0),
+            ["name"] = name, ["stage"] = new OptionSetValue(stage), ["mode"] = new OptionSetValue(async ? 1 : 0),
+            ["asyncautodelete"] = async, ["filteringattributes"] = columns,
             ["rank"] = 1, ["supporteddeployment"] = new OptionSetValue(0),
             ["eventhandler"] = new EntityReference("plugintype", type),
             ["sdkmessageid"] = new EntityReference("sdkmessage", message),
@@ -408,6 +419,10 @@ sealed partial class Deployer(ServiceClient c, string root, string startAt = nul
                     ["SolutionUniqueName"] = Sample
                 });
     }
+
+    // The sample manifest assigns this view to version 2, so it is on only while that version is active.
+    void SampleView() => NewView(new("b1f00001-0f1a-4c5e-9a00-000000000001"), Order, "Orders of version 2", "pdw_name:260 pdw_processedby:260",
+        $"<filter type=\"and\">{When("pdw_processedby", "like", "v2%")}</filter>", "pdw_name", solution: Sample);
 
     // Ribbon XML can only be changed through a solution import.
     void Ribbon()
