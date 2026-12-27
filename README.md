@@ -49,7 +49,7 @@ The **Feature Flags** app shows modules and features, and has Sync buttons. `dep
 
 ### Auditing
 
-`deploy` turns auditing on for the module and feature tables, but not for the environment. An administrator does that in the Power Platform admin center; until then nothing is recorded and the app shows a warning. The history is under **Related > Audit History** on each record.
+`deploy` turns auditing on for the module and feature tables, but not for the environment. An administrator does that in the Power Platform admin center; until then nothing is recorded and the app shows a warning. Wait a few minutes after turning it on before running `verify-audit`. The history is under **Related > Audit History** on each record.
 
 `verify-audit` checks the settings, then changes the sample feature and confirms that the history shows it. It restores the feature afterwards; its audit entries stay.
 

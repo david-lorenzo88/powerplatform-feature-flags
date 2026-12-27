@@ -104,6 +104,8 @@ sealed class AuditVerifier(ServiceClient c)
                 ["pdw_activeversionid"] = feature.GetAttributeValue<EntityReference>("pdw_activeversionid")
             });
         }
+        if (changes.Count == 0)
+            Console.WriteLine("INFO nothing was recorded. If auditing was turned on in this environment only minutes ago, wait a little and run this again.");
         Check("turning a feature on is recorded with old and new value", changes.Any(Turned), $"{changes.Count} new entries");
         Check("changing the active version is recorded with old and new value", changes.Any(Moved), $"{changes.Count} new entries");
         Check("entries name the user who made the change", changes.Count > 0 && changes.All(d => d.AuditRecord.GetAttributeValue<EntityReference>("userid")?.Id == me));

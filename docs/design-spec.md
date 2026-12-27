@@ -287,7 +287,7 @@ Deployment service principals need the administrator role.
 
 Auditing is enabled on the module and feature tables, for every column except `pdw_manifesthash` and `pdw_lastsyncedon`. Dataverse creates lookup columns with auditing off, so the deployment turns it on for each column; otherwise changes of active version would not be recorded.
 
-It records changes only if auditing is also on at environment level. The deployment never changes that setting, because it affects other tables and uses log storage. Both forms show a warning while it is off. Changes made before it was turned on cannot be recovered.
+It records changes only if auditing is also on at environment level. The deployment never changes that setting, because it affects other tables and uses log storage. Both forms show a warning while it is off. Changes made before it was turned on cannot be recovered. After switching it on, allow a few minutes: changes made about 30 seconds later were not recorded in the prototype, and new entries can take around 20 seconds to appear. A form can also show the old warning once, until it is loaded again.
 
 Users see who changed what, and when, under **Related > Audit History** on a module or feature. This needs the `prvReadRecordAuditHistory` privilege, which the administrator role includes and the reader role does not: it applies to every audited record the user can read, not only to flags.
 
@@ -363,7 +363,7 @@ Tested on 2026-12-22 in a Dataverse development environment.
 | Manifest sync | Works live: creation, defaults in dependency order, unchanged run, v2 shipped while staying on v1, invalid manifest rejected, removed feature retired. First sync of a two-feature module took 1.5 seconds |
 | Admin rules | Work live through the API: 8 invalid changes blocked, 5 valid ones allowed, sync exempt |
 | Security roles | Created, with only the intended flag privileges. Not tested by signing in as a user who has them |
-| Auditing | Built, not yet deployed. `verify-audit` checks the settings and that a change records user, old value and new value |
+| Auditing | Works live (2026-12-27): on, off and version changes record user, old value and new value, and the history shows in the app. Table and column settings pass `verify-audit`; its change checks failed right after environment auditing was turned on, and the same changes were recorded when repeated minutes later through the Web API. Not tested with a user who has only the administrator role |
 | Admin app | Passes app validation; every view returns the right features live. Tried in Chrome as a system administrator: lists, version picker, messages, a blocked change, and both Sync buttons work |
 | 5. Opening a row runs the command | Works on a main view for double-click, Enter and the name link: the right form opens directly. It needed the button ID `Mscrm.OpenRecordItem`. Subgrids, associated grids and the read-only grid control are not tested |
 | 6. Clicked record reaches the command | Works, using the "Open by version" button on a main view |
