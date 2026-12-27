@@ -2,6 +2,8 @@
 
 Turn features on or off, and choose their version, per Dataverse environment. The design is in [docs/design-spec.md](docs/design-spec.md). To add flags to your own solution, follow [docs/adoption-guide.md](docs/adoption-guide.md).
 
+[Watch the 91-second demo](docs/demo/ship-it-dark-demo.mp4), or read [what it shows](docs/demo/README.md).
+
 | Folder | Contents |
 |---|---|
 | `src/plugins` | `pdw_GetFeature`, `pdw_GetFeatures`, `pdw_SyncFeatureManifests` and the admin rules |
