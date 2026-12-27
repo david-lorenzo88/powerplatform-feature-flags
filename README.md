@@ -60,6 +60,13 @@ Assign these in addition to a normal user role such as Basic User:
 - **Feature Flags Administrator**: turns modules and features on or off, picks versions, runs the sync and sees the audit history.
 - **Feature Flags Reader**: sees flag records but cannot change them.
 
+`verify-roles` checks both roles, and a user without them, by acting on behalf of an application user. Create it once:
+
+1. In Microsoft Entra, register an app named `pdw-flags-test`. It needs no permissions or secret.
+2. In the Power Platform admin center, open the environment's application users and add that app with only the Basic User role.
+
+The check gives that user each flag role in turn and removes it at the end. Add another name at the end of the command to use a different application user.
+
 ### Other commands
 
 `inspect` only reads, and so does `ribbon`, which prints the published grid open command. `wait-rebuild` waits for a "Regenerate ribbon metadata" run to finish. To repeat one deployment step, add for example `"only:Web resources"` after the user. `set` accepts `off`, `1` or `2`. Browsers cache flags for 5 minutes; open a new tab to see a change immediately.

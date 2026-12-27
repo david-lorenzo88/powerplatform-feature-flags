@@ -25,7 +25,7 @@ static class SyncTool
 }
 
 /// <summary>Checks the sync with a temporary module, then removes everything it created.</summary>
-sealed class SyncVerifier(ServiceClient c)
+sealed partial class SyncVerifier(ServiceClient c)
 {
     const string Module = "pdwsynctest", Resource = "pdw_/featureflags/pdwsynctest.manifest.js";
     int _failed;
