@@ -7,16 +7,26 @@ const vm = require("node:vm");
 const source = fs.readFileSync(path.join(__dirname, "../../src/sdk-js/admin.js"), "utf8");
 
 function setup(execute) {
-  const env = { log: [], requests: [], dialogs: [], audit: true };
+  const env = { log: [], requests: [], dialogs: [], audit: true, stored: "ENV-1", current: "env-1", questions: [], answer: true };
   const window = {
+    fetch: async (url) => {
+      env.url = url;
+      if (env.current instanceof Error) throw env.current;
+      return { ok: true, json: async () => ({ Detail: { EnvironmentId: env.current } }) };
+    },
     Xrm: {
-      Utility: { getGlobalContext: () => ({ organizationSettings: { organizationId: "{ORG}" } }), showProgressIndicator: () => env.log.push("busy"), closeProgressIndicator: () => env.log.push("idle") },
-      Navigation: { openAlertDialog: async (d) => env.dialogs.push(d) },
+      Utility: { getGlobalContext: () => ({ getClientUrl: () => "https://org.example", organizationSettings: { organizationId: "{ORG}" } }), showProgressIndicator: () => env.log.push("busy"), closeProgressIndicator: () => env.log.push("idle") },
+      Navigation: {
+        openAlertDialog: async (d) => env.dialogs.push(d),
+        openConfirmDialog: async (q) => { env.questions.push(q.text); return { confirmed: env.answer }; },
+      },
       WebApi: {
         online: { execute: async (r) => { env.requests.push(r); return execute(r); } },
-        retrieveMultipleRecords: async (t, q) => { env.query = q; return { entities: [{ pdw_featureversionid: "V1", pdw_number: 1, pdw_isavailable: true }, { pdw_featureversionid: "V2", pdw_number: 2, pdw_isavailable: true }] }; },
+        retrieveMultipleRecords: async (t, q) => {
+          if (t === "pdw_module") { env.moduleQuery = q; return { entities: [{ pdw_key: "sales", pdw_environmentid: env.stored }] }; }
+          env.query = q; return { entities: [{ pdw_featureversionid: "V1", pdw_number: 1, pdw_isavailable: true }, { pdw_featureversionid: "V2", pdw_number: 2, pdw_isavailable: true }] }; },
         retrieveRecord: async (table, id) => {
-          if (table !== "organization") return { pdw_isenabled: false };
+          if (table !== "organization") return { pdw_isenabled: false, pdw_environmentid: env.stored };
           env.organization = id;
           if (env.audit instanceof Error) throw env.audit;
           return { isauditenabled: env.audit };
@@ -124,7 +134,7 @@ test("feature form limits the version picker and registers handlers once", async
 test("module form warns only when the environment does not audit", async () => {
   const env = setup();
   const shown = new Map();
-  const context = { getFormContext: () => ({ ui: { setFormNotification: (t, l, id) => shown.set(id, `${l}: ${t}`), clearFormNotification: (id) => shown.delete(id) } }) };
+  const context = { getFormContext: () => ({ data: { entity: { getId: () => "{M}" } }, ui: { setFormNotification: (t, l, id) => shown.set(id, `${l}: ${t}`), clearFormNotification: (id) => shown.delete(id) } }) };
   env.audit = false;
   await env.admin.onModuleLoad(context);
   assert.equal(env.organization, "org");
@@ -152,4 +162,55 @@ test("feature form shows the audit warning next to its own notes", async () => {
     ui: { clearFormNotification() {}, setFormNotification: (t, l, id) => notes.push(id) },
   }) });
   assert.deepEqual(notes.sort(), ["audit", "module", "newer"]);
+});
+
+function copyForm() {
+  const form = moduleForm();
+  form.shown = new Map();
+  form.ui = { setFormNotification: (t, l, id) => form.shown.set(id, l), clearFormNotification: (id) => form.shown.delete(id) };
+  return form;
+}
+
+test("module form warns about flags copied from another environment", async () => {
+  const env = setup();
+  const form = copyForm();
+  const load = () => env.admin.onModuleLoad({ getFormContext: () => form });
+  await load();
+  assert.equal(form.shown.size, 0);
+  assert.match(env.url, /^https:\/\/org\.example\/api\/data\/v9\.2\/RetrieveCurrentOrganization\(/);
+  env.stored = "env-2";
+  await load();
+  assert.equal(form.shown.get("copied"), "WARNING");
+  for (const [stored, current] of [[null, "env-1"], ["env-2", undefined]]) {
+    Object.assign(env, { stored, current });
+    await load();
+    assert.equal(form.shown.size, 0);
+  }
+  env.current = new Error("offline");
+  await load();
+  assert.equal(form.shown.size, 0);
+});
+
+test("sync asks before it confirms copied flags", async () => {
+  const env = setup(ok([{ key: "sales", status: "Unchanged", errors: [] }]));
+  env.stored = "env-2";
+  await env.admin.sync(copyForm());
+  assert.match(env.questions[0], /flags of sales/);
+  assert.match(env.moduleQuery, /pdw_key eq 'sales'/);
+  assert.equal(env.requests[0].ConfirmEnvironment, true);
+  assert.equal(env.requests[0].getMetadata().parameterTypes.ConfirmEnvironment.typeName, "Edm.Boolean");
+
+  env.answer = false;
+  await env.admin.sync({ refresh() {} });
+  assert.equal("ConfirmEnvironment" in env.requests[1], false);
+  assert.equal("ConfirmEnvironment" in env.requests[1].getMetadata().parameterTypes, false);
+});
+
+test("sync does not ask when nothing was copied or the check fails", async () => {
+  const env = setup(ok([]));
+  await env.admin.sync({ refresh() {} });
+  env.current = new Error("offline");
+  await env.admin.sync({ refresh() {} });
+  assert.equal(env.questions.length, 0);
+  assert.equal(env.requests.length, 2);
 });

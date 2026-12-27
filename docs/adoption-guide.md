@@ -133,7 +133,7 @@ Import `PdwFeatureFlags` first, then your solution, then run the sync. Until the
 dotnet run --project tools/deploy -- sync https://yourorg.crm.dynamics.com you@example.com
 ```
 
-This tool signs in interactively. A pipeline should call `pdw_SyncFeatureManifests` with its own identity, which needs the `Feature Flags Administrator` role, and stop if `Succeeded` is false. Import with plug-in and workflow activation on; otherwise new plug-in steps can arrive disabled.
+A pipeline runs the same command with its own identity, as described in [the README](../README.md#sign-in-from-a-pipeline). It fails if a manifest is invalid. Import with plug-in and workflow activation on; otherwise new plug-in steps can arrive disabled.
 
 ### With an experimental path and a release path
 
@@ -155,8 +155,8 @@ QA and TEST are for trying things, and what is there may never reach PRO. UAT an
 - **Ship and activate separately.** A fix can go to PRO while the experiment travels with it, switched off.
 - **Test UAT with PRO's settings.** With everything on, you would be accepting a combination that PRO will not run.
 - **Off is not absent.** Tables, columns, views and sitemap entries arrive in PRO even if the feature is off. If something must not be in PRO at all, keep it out of the solution.
-- **Copying an environment copies its flags**, because they are rows. Before refreshing TEST from PRO, write down the flags of TEST, and set them again afterwards.
-- **Compare environments yourself.** There is no central view of several environments. Before a release, check the **Enabled** view of the admin app in UAT and PRO.
+- **Copying an environment copies its flags**, because they are rows. Before refreshing TEST from PRO, run `flags-export` on TEST; afterwards, run `sync` and `flags-apply`. The app and `sync` warn until the flags are confirmed.
+- **Compare UAT and PRO before a release.** Keep one flags file per environment in your repository and use `flags-diff`. The commands are in [the README](../README.md#keep-each-environments-flags-in-a-file).
 
 ## 6. Test it
 

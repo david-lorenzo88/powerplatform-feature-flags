@@ -15,10 +15,12 @@ static class SyncTool
         return r.Ok;
     }
 
-    public static (bool Ok, string Json) Call(ServiceClient c, string module)
+    public static (bool Ok, string Json) Call(ServiceClient c, string module, bool confirmEnvironment = false)
     {
         var request = new OrganizationRequest("pdw_SyncFeatureManifests");
         if (module != null) request["ModuleKey"] = module;
+        // Sent only when needed, so that this tool still works with versions that do not have it.
+        if (confirmEnvironment) request["ConfirmEnvironment"] = true;
         var r = c.Execute(request).Results;
         return ((bool)r["Succeeded"], (string)r["ResultJson"]);
     }

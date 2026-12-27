@@ -1,17 +1,17 @@
-// Usage: dotnet run --project tools/deploy -- <inspect|deploy|verify|sync|verify-sync|verify-rules|verify-app|verify-audit|verify-roles|export|import|verify-managed|ribbon|wait-rebuild|set> <https://org.crm.dynamics.com> <user> [off|1|2 | first deploy step | module key | version]
+// Usage: see README.md. <user> is a sign-in name, "app:<client id>" or "token"; see Connection.cs.
 using Microsoft.PowerPlatform.Dataverse.Client;
 using Microsoft.Crm.Sdk.Messages;
 
-if (args.Length < 3) { Console.Error.WriteLine("Usage: <inspect|deploy|verify|sync|verify-sync|verify-rules|verify-app|verify-audit|verify-roles|export|import|verify-managed|ribbon|wait-rebuild|set> <url> <user> [off|1|2]"); return 2; }
+if (args.Length == 2 && args[0] == "flags-check") return StateCommands.CheckFile(args[1]); // needs no environment
+if (args.Length < 3)
+{
+    Console.Error.WriteLine("Usage: <inspect|deploy|verify|sync|verify-sync|verify-rules|verify-app|verify-audit|verify-roles|verify-state|flags-export|flags-diff|flags-apply|export|import|verify-managed|ribbon|wait-rebuild|set> <url> <user | app:client-id | token> [option]");
+    Console.Error.WriteLine("       flags-check <file>");
+    return 2;
+}
 var (verb, url, user) = (args[0], new Uri(args[1]), args[2]);
-var cache = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PdwFeatureFlagsDeploy", "token");
-Directory.CreateDirectory(Path.GetDirectoryName(cache)!);
-
-// The app id is Microsoft's public client for development tools; sign-in happens in the browser.
-using var client = new ServiceClient(
-    $"AuthType=OAuth;Url={url};Username={user};AppId=51f81489-12ee-4a9e-aaae-a2591f45987d;" +
-    $"RedirectUri=http://localhost;LoginPrompt=Auto;TokenCacheStorePath={cache};RequireNewInstance=true");
-if (!client.IsReady) { Console.Error.WriteLine("Connection failed: " + client.LastError); return 1; }
+using var client = Connection.Open(url, user);
+if (client == null) return 1;
 
 // Never act on an environment other than the one named on the command line.
 if (!string.Equals(client.ConnectedOrgUriActual.Host.Replace(".api.", "."), url.Host, StringComparison.OrdinalIgnoreCase))
@@ -34,6 +34,10 @@ switch (verb)
     case "verify-app": return new SyncVerifier(client).RunApp();
     case "verify-audit": return new AuditVerifier(client).Run();
     case "verify-roles": return new SyncVerifier(client).RunRoles(args.ElementAtOrDefault(3) ?? SyncVerifier.DefaultTestUser);
+    case "verify-state": return new SyncVerifier(client).RunState();
+    case "flags-export" when args.Length > 3: return StateCommands.Export(client, args[3]);
+    case "flags-diff" when args.Length > 3: return StateCommands.Diff(client, args[3]);
+    case "flags-apply" when args.Length > 3: return StateCommands.Apply(client, args[3]);
     case "export": return Release.Export(client, Directory.GetCurrentDirectory(), args.ElementAtOrDefault(3));
     case "import": return Release.Import(client, Directory.GetCurrentDirectory());
     case "verify-managed": return Release.Verify(client);

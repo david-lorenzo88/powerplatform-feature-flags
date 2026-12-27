@@ -1,0 +1,41 @@
+# Example: registers new features in TEST and sets its flags from a file in the repository.
+# Copy it to .github/workflows and import your solutions before these steps. It has not been run as it is.
+#
+# It signs in without a secret: in Microsoft Entra, add a federated credential for this repository's
+# "test" environment to an app registration. In Power Platform, add that app as an application user with
+# the roles Basic User and Feature Flags Administrator.
+name: Feature flags in TEST
+
+on: workflow_dispatch
+
+permissions:
+  id-token: write
+  contents: read
+
+env:
+  URL: https://yourtest.crm.dynamics.com
+
+jobs:
+  flags:
+    runs-on: ubuntu-latest
+    environment: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          allow-no-subscriptions: true
+
+      - name: Sync manifests and apply the flags
+        shell: bash
+        run: |
+          PDW_ACCESS_TOKEN=$(az account get-access-token --resource "$URL" --query accessToken -o tsv)
+          echo "::add-mask::$PDW_ACCESS_TOKEN"
+          export PDW_ACCESS_TOKEN
+          dotnet run --project tools/deploy -- sync "$URL" token
+          dotnet run --project tools/deploy -- flags-apply "$URL" token flags/test.json

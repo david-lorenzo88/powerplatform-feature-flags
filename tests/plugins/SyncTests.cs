@@ -68,7 +68,8 @@ namespace Pdw.FeatureFlags.Tests
             $"\"versions\":[{string.Join(",", versions.Split(',').Select(v => $"{{\"number\":{v}}}"))}]," +
             $"\"requires\":[{string.Join(",", requires.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries).Select(r => $"{{\"feature\":\"{r.Split('@')[0]}\",\"minVersion\":{r.Split('@')[1]}}}"))}]{extra}}}";
 
-        private SyncResult Sync(string module = null) => new ManifestSync(_store, new DateTime(2026, 1, 1)).Run(module);
+        private SyncResult Sync(string module = null, string environment = null, bool confirm = false) =>
+            new ManifestSync(_store, new DateTime(2026, 1, 1), environment, confirm).Run(module);
         private Entity Row(string table, string key) => _store.Rows.SingleOrDefault(r => r.LogicalName == table && (string)r["pdw_key"] == key);
         private bool On(string key) => Row("pdw_feature", key).GetAttributeValue<bool>("pdw_isenabled");
         private int Active(string key) => (int)Version(key, null)["pdw_number"];
@@ -96,6 +97,49 @@ namespace Pdw.FeatureFlags.Tests
             var a = Row("pdw_feature", "sales.a");
             Assert.Equal(721000001, Lifecycle(a));
             Assert.Equal(new DateTime(2027, 6, 30), a["pdw_plannedremovaldate"]);
+        }
+
+        [Fact]
+        public void A_copied_environment_warns_until_its_flags_are_confirmed()
+        {
+            string Stored() => Row("pdw_module", "sales").GetAttributeValue<string>("pdw_environmentid");
+            Ship("sales", Json("sales", Feature("sales.a", true)));
+            Assert.Empty(Sync(environment: "PRO").Warnings);
+            Assert.Equal("PRO", Stored());
+            Assert.Empty(Sync(environment: "pro").Warnings);
+
+            for (var run = 0; run < 2; run++) // a second sync must not hide the problem
+            {
+                var copied = Sync(environment: "TEST");
+                Assert.True(copied.Succeeded);
+                Assert.Contains("'sales' were copied", Assert.Single(copied.Warnings));
+                Assert.Equal("PRO", Stored());
+            }
+
+            Assert.Empty(Sync(environment: "TEST", confirm: true).Warnings);
+            Assert.Equal("TEST", Stored());
+            Assert.Empty(Sync(environment: "TEST").Warnings);
+        }
+
+        [Fact]
+        public void The_first_sync_after_an_upgrade_stores_the_environment()
+        {
+            Ship("sales", Json("sales", Feature("sales.a")));
+            Sync();
+            var result = Sync(environment: "PRO");
+            Assert.Equal("Unchanged", result.Modules.Single().Status);
+            Assert.Empty(result.Warnings);
+            Assert.Equal("PRO", Row("pdw_module", "sales")["pdw_environmentid"]);
+        }
+
+        [Fact]
+        public void Confirming_one_module_leaves_the_others()
+        {
+            Ship("sales", Json("sales", Feature("sales.a")));
+            Ship("core", Json("core", Feature("core.a")));
+            Sync(environment: "PRO");
+            Sync("sales", "TEST", true);
+            Assert.Contains("'core' were copied", Assert.Single(Sync(environment: "TEST").Warnings));
         }
 
         [Fact]

@@ -7,12 +7,19 @@ Turn features on or off, and choose their version, per Dataverse environment. Th
 | `src/plugins` | `pdw_GetFeature`, `pdw_GetFeatures`, `pdw_SyncFeatureManifests` and the admin rules |
 | `src/sdk-csharp` | Source file to include in your own plugins |
 | `src/sdk-js` | JavaScript flag library and form router, and the admin app's script |
-| `samples` | Sample table's plugin, form script and manifest |
+| `samples` | Sample table's plugin, form script and manifest, a flow, a page and a pipeline |
 | `tools/deploy` | Creates and checks the prototype in an environment |
 
 The custom page sample is described in [samples/pages/sample-page.md](samples/pages/sample-page.md).
 
 ## Build and test
+
+Plugin assemblies need a signing key, `pdw.snk`, in the repository root. It is a private key, so Git ignores it. Create your own once, and keep it: Dataverse does not accept an update of an assembly signed with a different key.
+
+```powershell
+$rsa = [System.Security.Cryptography.RSACryptoServiceProvider]::new(2048)
+[IO.File]::WriteAllBytes("$PWD/pdw.snk", $rsa.ExportCspBlob($true))
+```
 
 ```powershell
 dotnet test tests/plugins
@@ -54,6 +61,34 @@ dotnet run --project tools/deploy -- verify-managed https://yourtest.crm.dynamic
 
 `export` sets the version, writes the zip files to `out/` and unpacks them to `src/solution/`, which needs the Power Platform CLI (`pac`). Git ignores two kinds of file there: plug-in assemblies, which are built from source, and page packages (`.msapp`), because they contain the URL of the source environment and a list of all its actions. `src/solution/` is therefore for reviewing changes, not for building the solution. `import` installs or upgrades the managed solutions, and refuses an environment where they are unmanaged. `verify-managed` uses the sample and a temporary module, so run it in test environments only.
 
+### Keep each environment's flags in a file
+
+```powershell
+dotnet run --project tools/deploy -- flags-export https://yourtest.crm.dynamics.com you@example.com flags/test.json
+dotnet run --project tools/deploy -- flags-diff https://yourtest.crm.dynamics.com you@example.com flags/test.json
+dotnet run --project tools/deploy -- flags-apply https://yourtest.crm.dynamics.com you@example.com flags/test.json
+```
+
+- `flags-export` writes what is on and which version is active. The file has no address or ID of the environment.
+- `flags-diff` lists the differences and ends with an error if there are any. To compare UAT with PRO, export UAT and run `flags-diff` against PRO.
+- `flags-apply` makes the environment match the file, in one transaction. If a change would break a dependency, or something in the file is not installed, it changes nothing. Flags that the file does not mention stay as they are.
+- `flags-check <file>` checks a file without an environment, for example in a pull request.
+
+**After copying an environment**, its flags are those of the source. The app and `sync` warn until somebody confirms them. Export the flags of the target before the copy; afterwards, import its solutions if they were newer, run `sync` and then `flags-apply`, which also confirms them. Without a file, check the flags in the app and select **Sync**, which asks for the confirmation.
+
+`verify-state` checks all this with a temporary module.
+
+### Sign in from a pipeline
+
+Every command takes one of these in place of the user name:
+
+| Value | Signs in with |
+|---|---|
+| `app:<client id>` | An application, with its secret in the environment variable `PDW_CLIENT_SECRET` |
+| `token` | An access token for the environment's address in `PDW_ACCESS_TOKEN`. It is not renewed, so use it for commands that finish before it expires |
+
+The application must be an application user in the environment. For `sync` and the `flags` commands, give it Basic User and Feature Flags Administrator. `import` needs System Administrator or System Customizer. See [the sample pipeline](samples/pipelines/github-actions.yml), which uses a token and stores no secret.
+
 ### Admin app
 
 The **Feature Flags** app shows modules and features, and has Sync buttons. `deploy` prints its address; `verify-app` checks the app and its views with a temporary module.
@@ -82,4 +117,6 @@ The check gives that user each flag role in turn and removes it at the end. Add 
 
 `inspect` only reads, and so does `ribbon`, which prints the published grid open command. `wait-rebuild` waits for a "Regenerate ribbon metadata" run to finish. To repeat one deployment step, add for example `"only:Web resources"` after the user. `set` accepts `off`, `1` or `2`. Browsers cache flags for 5 minutes; open a new tab to see a change immediately.
 
-`pdw.snk` signs the plugin assemblies. It contains a private key, so decide how to store it before sharing this repository.
+## License
+
+[MIT](LICENSE)

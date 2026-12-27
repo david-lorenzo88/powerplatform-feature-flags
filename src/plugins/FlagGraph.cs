@@ -13,7 +13,7 @@ namespace Pdw.FeatureFlags.Plugins
 
         public FlagGraph(IOrganizationService service)
         {
-            Modules = Load(service, "pdw_module", "pdw_key", "pdw_name", "pdw_solutionname", "pdw_manifesthash", "pdw_isenabled");
+            Modules = Load(service, "pdw_module", "pdw_key", "pdw_name", "pdw_solutionname", "pdw_manifesthash", "pdw_environmentid", "pdw_isenabled");
             Features = Load(service, "pdw_feature", "pdw_key", "pdw_moduleid", "pdw_name", "pdw_description", "pdw_ownername", "pdw_lifecycle",
                 "pdw_plannedremovaldate", "pdw_defaultenabled", "pdw_defaultversion", "pdw_isenabled", "pdw_activeversionid");
             Versions = Load(service, "pdw_featureversion", "pdw_featureid", "pdw_number", "pdw_name", "pdw_description", "pdw_isavailable");
@@ -53,6 +53,11 @@ namespace Pdw.FeatureFlags.Plugins
                 yield return $"'{KeyOf(feature)}' uses version {Number(active)}, which is no longer available.";
             foreach (var unmet in Unmet(feature)) yield return $"'{KeyOf(feature)}' requires {unmet}.";
         }
+
+        /// <summary>Problems of every feature in effect, plus the edited feature if its module is off.</summary>
+        public List<string> ProblemsInEffect(Entity edited) => Features
+            .Where(f => IsOn(f) && (f == edited || IsOn(ModuleOf(f))))
+            .SelectMany(Problems).ToList();
 
         private static List<Entity> Load(IOrganizationService service, string table, params string[] columns) =>
             LoadAll(service, new QueryExpression(table) { ColumnSet = new ColumnSet(columns) });

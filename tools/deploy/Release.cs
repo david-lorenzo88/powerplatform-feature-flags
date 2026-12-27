@@ -141,6 +141,7 @@ static class Release
         Run("flags", () => new Verifier(c).Run());
         Run("sync", () => new SyncVerifier(c).Run());
         Run("rules", () => new SyncVerifier(c).RunRules());
+        Run("state", () => new SyncVerifier(c).RunState());
         Run("app", () => new SyncVerifier(c).RunApp());
         Console.WriteLine("== summary");
         foreach (var r in results) Console.WriteLine($"{(r.Code == 0 ? "PASS" : "FAIL")} {r.Name}");

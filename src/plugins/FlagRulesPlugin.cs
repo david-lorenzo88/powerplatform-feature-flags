@@ -57,7 +57,7 @@ namespace Pdw.FeatureFlags.Plugins
         private static void RejectNewProblems(FlagGraph graph, Entity target)
         {
             var row = (target.LogicalName == "pdw_module" ? graph.Modules : graph.Features).First(r => r.Id == target.Id);
-            var before = new HashSet<string>(Problems(graph, row));
+            var before = new HashSet<string>(graph.ProblemsInEffect(row));
             foreach (var column in LocalColumns[target.LogicalName].Where(target.Contains)) row[column] = target[column];
 
             if (target.Contains("pdw_activeversionid"))
@@ -68,14 +68,9 @@ namespace Pdw.FeatureFlags.Plugins
             }
 
             // Problems that already existed, for example after a new manifest, must not block other changes.
-            var added = Problems(graph, row).Where(p => !before.Contains(p)).ToList();
+            var added = graph.ProblemsInEffect(row).Where(p => !before.Contains(p)).ToList();
             if (added.Count > 0)
                 throw new InvalidPluginExecutionException("This change cannot be saved. " + string.Join(" ", added));
         }
-
-        /// <summary>Problems of every feature in effect, plus the edited feature if its module is off.</summary>
-        private static List<string> Problems(FlagGraph graph, Entity edited) => graph.Features
-            .Where(f => FlagGraph.IsOn(f) && (f == edited || FlagGraph.IsOn(graph.ModuleOf(f))))
-            .SelectMany(graph.Problems).ToList();
     }
 }

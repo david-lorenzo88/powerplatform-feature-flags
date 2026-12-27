@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Runtime.Serialization.Json;
 using System.Text;
+using Microsoft.Crm.Sdk.Messages;
 using Microsoft.Xrm.Sdk;
 
 namespace Pdw.FeatureFlags.Plugins
@@ -77,11 +78,19 @@ namespace Pdw.FeatureFlags.Plugins
     {
         protected override void Run(IPluginExecutionContext context, IOrganizationService service, ITracingService trace)
         {
-            var result = new ManifestSync(service, DateTime.UtcNow).Run(Input(context, "ModuleKey"));
+            var confirm = context.InputParameters.TryGetValue("ConfirmEnvironment", out var value) && value is bool confirmed && confirmed;
+            var result = new ManifestSync(service, DateTime.UtcNow, EnvironmentId(service), confirm).Run(Input(context, "ModuleKey"));
             var json = ToJson(result);
             trace?.Trace("{0}", json);
             context.OutputParameters["Succeeded"] = result.Succeeded;
             context.OutputParameters["ResultJson"] = json;
+        }
+
+        /// <summary>The Power Platform environment. It belongs to the environment itself, so a copy does not bring it along.</summary>
+        private static string EnvironmentId(IOrganizationService service)
+        {
+            var response = (RetrieveCurrentOrganizationResponse)service.Execute(new RetrieveCurrentOrganizationRequest());
+            return Convert.ToString(response.Detail.EnvironmentId);
         }
     }
 }

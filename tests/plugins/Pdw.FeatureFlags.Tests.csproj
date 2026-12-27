@@ -6,6 +6,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="..\..\src\sdk-csharp\FeatureFlags.cs" Link="FeatureFlags.cs" />
+    <Compile Include="..\..\tools\deploy\FlagState.cs" Link="FlagState.cs" />
     <ProjectReference Include="..\..\src\plugins\Pdw.FeatureFlags.Plugins.csproj" />
     <PackageReference Include="Microsoft.CrmSdk.CoreAssemblies" Version="9.0.2.56" />
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />

@@ -43,6 +43,19 @@ jobs:
       - name: Build the deployment tool
         run: dotnet build tools/deploy
 
+      - name: Flags files are checked, and a missing secret stops the sign-in
+        shell: pwsh
+        run: |
+          $tool = "tools/deploy/bin/Debug/net9.0/Deploy.dll"
+          dotnet $tool flags-check samples/pipelines/flags.test.json
+          if ($LASTEXITCODE -ne 0) { throw "The sample flags file was rejected." }
+          (Get-Content samples/pipelines/flags.test.json -Raw).Replace('"enabled"', '"enable"') | Set-Content bad.json
+          dotnet $tool flags-check bad.json
+          if ($LASTEXITCODE -ne 1) { throw "A misspelled property was accepted." }
+          dotnet $tool sync https://example.crm.dynamics.com app:00000000-0000-0000-0000-000000000001
+          if ($LASTEXITCODE -ne 1) { throw "The missing secret was not reported." }
+          exit 0
+
       - name: Sample flow is valid JSON
         run: node -e "JSON.parse(require('fs').readFileSync('samples/flows/check-flag.json'))"
 

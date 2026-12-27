@@ -10,7 +10,7 @@ sealed partial class Deployer
 {
     internal static readonly string[] AuditedTables = { "pdw_module", "pdw_feature" };
     // Sync bookkeeping: these would add an entry on every manifest change without saying what changed.
-    static readonly string[] NotAudited = { "pdw_manifesthash", "pdw_lastsyncedon" };
+    static readonly string[] NotAudited = { "pdw_manifesthash", "pdw_lastsyncedon", "pdw_environmentid" };
 
     internal static IEnumerable<(AttributeMetadata Column, bool Audited)> AuditColumns(EntityMetadata table) =>
         table.Attributes.Where(a => a.IsCustomAttribute == true && a.AttributeOf == null).Select(a => (a, !NotAudited.Contains(a.LogicalName)));

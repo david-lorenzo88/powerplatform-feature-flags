@@ -181,6 +181,7 @@ sealed partial class Deployer(ServiceClient c, string root, string startAt = nul
     {
         Table(Core, "pdw_module", "Module", "Modules", Text("pdw_key", "Key"), Bool("pdw_isenabled", "Enabled", true),
             Text("pdw_solutionname", "Solution"), Text("pdw_manifesthash", "Manifest hash"),
+            Text("pdw_environmentid", "Environment of the flags"),
             new DateTimeAttributeMetadata { SchemaName = "pdw_lastsyncedon", DisplayName = L(LastChanged), Format = DateTimeFormat.DateAndTime });
         Table(Core, "pdw_feature", "Feature", "Features", Text("pdw_key", "Key"), Bool("pdw_isenabled", "Enabled", false),
             Memo("pdw_description", "Description"), Text("pdw_ownername", "Owner"),
@@ -236,7 +237,7 @@ sealed partial class Deployer(ServiceClient c, string root, string startAt = nul
     void Api(string name, string label, bool workflow, Guid type, string input, params (string Name, int Type)[] outputs) =>
         Api(name, label, workflow, type, input, false, null, outputs);
 
-    void Api(string name, string label, bool workflow, Guid type, string input, bool optional, string privilege, params (string Name, int Type)[] outputs)
+    Guid Api(string name, string label, bool workflow, Guid type, string input, bool optional, string privilege, params (string Name, int Type)[] outputs)
     {
         var api = CreateOnce(new Entity("customapi")
         {
@@ -246,22 +247,24 @@ sealed partial class Deployer(ServiceClient c, string root, string startAt = nul
             ["allowedcustomprocessingsteptype"] = new OptionSetValue(0), ["workflowsdkstepenabled"] = workflow,
             ["plugintypeid"] = new EntityReference("plugintype", type)
         }, "uniquename", Core);
-        void Child(string table, string param, int kind)
+        ApiPart(api, name, "customapirequestparameter", input, 10, optional);
+        foreach (var o in outputs) ApiPart(api, name, "customapiresponseproperty", o.Name, o.Type);
+        return api;
+    }
+
+    void ApiPart(Guid api, string apiName, string table, string param, int kind, bool optional = false)
+    {
+        var q = new QueryExpression(table);
+        q.Criteria.AddCondition("customapiid", ConditionOperator.Equal, api);
+        q.Criteria.AddCondition("uniquename", ConditionOperator.Equal, param);
+        if (c.RetrieveMultiple(q).Entities.Count > 0) return;
+        var e = new Entity(table)
         {
-            var q = new QueryExpression(table);
-            q.Criteria.AddCondition("customapiid", ConditionOperator.Equal, api);
-            q.Criteria.AddCondition("uniquename", ConditionOperator.Equal, param);
-            if (c.RetrieveMultiple(q).Entities.Count > 0) return;
-            var e = new Entity(table)
-            {
-                ["uniquename"] = param, ["name"] = $"{name}.{param}", ["displayname"] = param, ["description"] = param,
-                ["type"] = new OptionSetValue(kind), ["customapiid"] = new EntityReference("customapi", api)
-            };
-            if (table == "customapirequestparameter") e["isoptional"] = optional;
-            c.Execute(new CreateRequest { Target = e, ["SolutionUniqueName"] = Core });
-        }
-        Child("customapirequestparameter", input, 10);
-        foreach (var o in outputs) Child("customapiresponseproperty", o.Name, o.Type);
+            ["uniquename"] = param, ["name"] = $"{apiName}.{param}", ["displayname"] = param, ["description"] = param,
+            ["type"] = new OptionSetValue(kind), ["customapiid"] = new EntityReference("customapi", api)
+        };
+        if (table == "customapirequestparameter") e["isoptional"] = optional;
+        c.Execute(new CreateRequest { Target = e, ["SolutionUniqueName"] = Core });
     }
 
     void Apis()
@@ -272,8 +275,9 @@ sealed partial class Deployer(ServiceClient c, string root, string startAt = nul
         Api("pdw_GetFeatures", "Get Features", false, PluginType(core, "Pdw.FeatureFlags.Plugins.GetFeaturesPlugin"),
             "ModuleKey", ("FeaturesJson", 10));
         // Only users who may change flags can run the sync.
-        Api("pdw_SyncFeatureManifests", "Sync Feature Manifests", false, PluginType(core, "Pdw.FeatureFlags.Plugins.SyncFeatureManifestsPlugin"),
+        var sync = Api("pdw_SyncFeatureManifests", "Sync Feature Manifests", false, PluginType(core, "Pdw.FeatureFlags.Plugins.SyncFeatureManifestsPlugin"),
             "ModuleKey", true, "prvWritepdw_feature", ("Succeeded", 0), ("ResultJson", 10));
+        ApiPart(sync, "pdw_SyncFeatureManifests", "customapirequestparameter", "ConfirmEnvironment", 0, optional: true);
 
         var sample = Assembly(Path.Combine(root, "samples/plugins/bin/Debug/net462/Pdw.FeatureFlags.Sample.dll"), Sample);
         PreOperation("PDW sample: stamp order", PluginType(sample, "Pdw.FeatureFlags.Sample.StampOrderPlugin"), "Create", Order, Sample);

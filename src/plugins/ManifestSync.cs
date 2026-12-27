@@ -42,11 +42,17 @@ namespace Pdw.FeatureFlags.Plugins
 
         private readonly IOrganizationService _service;
         private readonly DateTime _now;
+        private readonly string _environmentId;
+        private readonly bool _confirmEnvironment;
         private readonly SyncResult _result = new SyncResult();
         private FlagGraph _graph;
 
-        public ManifestSync(IOrganizationService service, DateTime utcNow)
+        /// <param name="environmentId">Where this runs. Compared with the one stored on each module to notice a copied environment.</param>
+        /// <param name="confirmEnvironment">True when somebody has checked that the flags are right for this environment.</param>
+        public ManifestSync(IOrganizationService service, DateTime utcNow, string environmentId = null, bool confirmEnvironment = false)
         {
+            _environmentId = environmentId;
+            _confirmEnvironment = confirmEnvironment;
             _service = service;
             _now = utcNow;
         }
@@ -97,8 +103,27 @@ namespace Pdw.FeatureFlags.Plugins
                 Apply(Find(_graph.Modules, source.Result.Key), new Entity { ["pdw_manifesthash"] = complete ? source.Hash : null, ["pdw_lastsyncedon"] = _now });
             }
             EnableDefaults(enableWhenMet);
+            CheckEnvironment(sources);
             AddWarnings(sources, only.Length == 0);
             return _result;
+        }
+
+        /// <summary>
+        /// Flags are rows, so copying an environment brings those of the source. The stored ID keeps the
+        /// source's value until somebody confirms the flags; an ordinary sync only warns.
+        /// </summary>
+        private void CheckEnvironment(List<Source> sources)
+        {
+            if (string.IsNullOrEmpty(_environmentId)) return;
+            foreach (var source in sources.Where(s => s.Valid))
+            {
+                var module = Find(_graph.Modules, source.Result.Key);
+                var stored = module.GetAttributeValue<string>("pdw_environmentid");
+                if (string.IsNullOrEmpty(stored) || _confirmEnvironment)
+                    Apply(module, new Entity { ["pdw_environmentid"] = _environmentId });
+                else if (!string.Equals(stored, _environmentId, StringComparison.OrdinalIgnoreCase))
+                    _result.Warnings.Add($"The flags of '{source.Result.Key}' were copied from another environment. Check them, then confirm them.");
+            }
         }
 
         private List<Source> ReadManifests(string only)

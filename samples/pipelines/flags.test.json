@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "modules": {
+    "sample": {
+      "enabled": true,
+      "features": {
+        "sample.order-form": {
+          "enabled": true,
+          "version": 2
+        }
+      }
+    }
+  }
+}

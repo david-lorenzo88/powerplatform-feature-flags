@@ -44,6 +44,7 @@ All tables are organization-owned. "Shipped" columns are written only by manifes
 | `pdw_key` | Shipped | Alternate key |
 | `pdw_name`, `pdw_solutionname` | Shipped | |
 | `pdw_manifesthash`, `pdw_lastsyncedon` | Sync | Skips unchanged manifests |
+| `pdw_environmentid` | Sync | The environment the flags were last confirmed for |
 | `pdw_isenabled` | **Local** | Master switch; initially on |
 
 ### `pdw_feature`
@@ -123,7 +124,7 @@ All are unbound **Actions**. Power Automate's Dataverse connector cannot call Fu
 |---|---|---|
 | `pdw_GetFeature` | `FeatureKey` (String) | `IsEnabled` (Boolean), `ActiveVersion` (Integer), `Reason` (String) |
 | `pdw_GetFeatures` | `ModuleKey` (String) | `FeaturesJson` (String): key, enabled, version |
-| `pdw_SyncFeatureManifests` | `ModuleKey` (String, optional) | `Succeeded` (Boolean), `ResultJson` (String) |
+| `pdw_SyncFeatureManifests` | `ModuleKey` (String, optional), `ConfirmEnvironment` (Boolean, optional) | `Succeeded` (Boolean), `ResultJson` (String) |
 
 `Reason` is one of `Enabled`, `FeatureDisabled`, `ModuleDisabled`, `NoActiveVersion`, `NotFound`, `Error`.
 
@@ -285,7 +286,7 @@ Deployment service principals need the administrator role.
 
 ### Auditing and lifecycle
 
-Auditing is enabled on the module and feature tables, for every column except `pdw_manifesthash` and `pdw_lastsyncedon`. Dataverse creates lookup columns with auditing off, so the deployment turns it on for each column; otherwise changes of active version would not be recorded.
+Auditing is enabled on the module and feature tables, for every column except `pdw_manifesthash`, `pdw_lastsyncedon` and `pdw_environmentid`. Dataverse creates lookup columns with auditing off, so the deployment turns it on for each column; otherwise changes of active version would not be recorded.
 
 It records changes only if auditing is also on at environment level. The deployment never changes that setting, because it affects other tables and uses log storage. Both forms show a warning while it is off. Changes made before it was turned on cannot be recovered. After switching it on, allow a few minutes: changes made about 30 seconds later were not recorded in the prototype, and new entries can take around 20 seconds to appear. A form can also show the old warning once, until it is loaded again.
 
@@ -306,7 +307,15 @@ One managed solution, `PdwFeatureFlags`, contains the tables, APIs, plugins, Jav
 
 Import with **activate plugins and workflows** on (`PublishWorkflows = true`). With it off, the prototype import left a plugin step disabled, so its code silently never ran.
 
-Flag rows are never moved between environments.
+Flag rows are never moved between environments by a deployment. Copying an environment does move them, so that case is detected.
+
+### Copied environments
+
+The sync stores the Power Platform environment ID on each module. The ID belongs to the environment, so after a copy it no longer matches the stored one. From then on the sync warns, and the app shows a message on its forms. An ordinary sync does not clear the warning, because a pipeline would hide it before anybody looked. It is cleared by a sync with `ConfirmEnvironment`, which the app sends after asking, and `flags-apply` after setting the flags from a file. Flags keep working in the meantime.
+
+### Flags files
+
+A flags file holds the local columns of one environment: on or off, and the active version. It is not a second source of truth: nothing reads it until somebody runs `flags-apply`. The tool orders the changes with the same rules as the server, so it can report a problem before it writes anything, and sends them in one transaction.
 
 ### Proposed repository layout
 
@@ -369,6 +378,7 @@ Tested from 2026-12-22 to 2026-12-27 in a Dataverse development environment.
 | 5. Opening a row runs the command | Works on a main view for double-click, Enter and the name link: the right form opens directly. It needed the button ID `Mscrm.OpenRecordItem`. Also works for double-click in subgrids and associated grids, once their button had the same ID and the ribbon metadata was regenerated; before that, the OnLoad guard opened the right form in about one second. The read-only grid control is not tested |
 | 6. Clicked record reaches the command | Works, using the "Open by version" button on a main view |
 | 7. `openForm` with `formId` | Works: the button opened v2 directly although v1 was the last form used |
+| Copied environments, flags files, application sign-in | Covered by automated tests with simulated data. Not yet tried in Dataverse |
 | Cloud flow | Works: the sample flow checks the flag with "Perform an unbound action" and was run with the feature off, on v1 and on v2. Its connection must be chosen before it can be turned on |
 | OnLoad guard | Works after a double-click without the command, and for a link that names the wrong form. After a double-click, the previously used form shows for 1 to 2 seconds before the redirect |
 

@@ -63,7 +63,47 @@ window.pdw = pdw;
     }
   }
 
-  const onModuleLoad = (context) => showAuditNote(context.getFormContext());
+  /** The Power Platform environment this app runs in; the same value that the sync stores. */
+  async function currentEnvironment() {
+    const url = xrm().Utility.getGlobalContext().getClientUrl() +
+      "/api/data/v9.2/RetrieveCurrentOrganization(AccessType=Microsoft.Dynamics.CRM.EndpointAccessType'Default')";
+    const response = await window.fetch(url, { headers: { Accept: "application/json" } });
+    if (!response.ok) throw new Error("RetrieveCurrentOrganization returned " + response.status);
+    return bare((await response.json()).Detail?.EnvironmentId);
+  }
+
+  /** Whether a module's flags came from another environment. Unknown values must not raise a false alarm. */
+  const isCopied = (stored, current) => !!stored && !!current && bare(stored) !== bare(current);
+
+  /** Copied modules: the one given, or any. */
+  async function findCopied(moduleKey) {
+    const filter = moduleKey ? `&$filter=pdw_key eq '${moduleKey}'` : "";
+    const [rows, current] = await Promise.all([
+      xrm().WebApi.retrieveMultipleRecords("pdw_module", `?$select=pdw_key,pdw_environmentid${filter}`),
+      currentEnvironment(),
+    ]);
+    return rows.entities.filter((m) => isCopied(m.pdw_environmentid, current)).map((m) => m.pdw_key);
+  }
+
+  /** Warns when the environment was copied and nobody has confirmed its flags yet. */
+  async function showCopyNote(form, moduleId) {
+    try {
+      const [row, current] = await Promise.all([
+        xrm().WebApi.retrieveRecord("pdw_module", bare(moduleId), "?$select=pdw_environmentid"),
+        currentEnvironment(),
+      ]);
+      if (isCopied(row.pdw_environmentid, current)) {
+        form.ui.setFormNotification("These flags were copied from another environment. Check them, then select Sync on the module to confirm them.", "WARNING", "copied");
+      } else form.ui.clearFormNotification("copied");
+    } catch (e) {
+      console.warn("The environment of the flags could not be checked", e);
+    }
+  }
+
+  function onModuleLoad(context) {
+    const form = context.getFormContext();
+    return Promise.all([showAuditNote(form), showCopyNote(form, form.data.entity.getId())]);
+  }
 
   function onFeatureLoad(context) {
     const form = context.getFormContext();
@@ -77,7 +117,8 @@ window.pdw = pdw;
         '<condition attribute="pdw_isavailable" operator="eq" value="1" /></filter>', "pdw_featureversion"));
       form.data.entity.addOnPostSave?.(refresh);
     }
-    return Promise.all([refresh(), showAuditNote(form)]);
+    const module = form.getAttribute("pdw_moduleid")?.getValue()?.[0];
+    return Promise.all([refresh(), showAuditNote(form), module && showCopyNote(form, module.id)]);
   }
 
   /** Text for the dialog shown after a sync. */
@@ -88,16 +129,37 @@ window.pdw = pdw;
     return lines.join("\n");
   }
 
-  async function run(moduleKey) {
+  /** Returns true when the user confirms copied flags. Not being able to check never blocks the sync. */
+  async function askToConfirm(moduleKey) {
+    let copied;
+    try { copied = await findCopied(moduleKey); } catch (e) {
+      console.warn("The environment of the flags could not be checked", e);
+      return false;
+    }
+    if (!copied.length) return false;
+    const answer = await xrm().Navigation.openConfirmDialog({
+      title: "Flags copied from another environment",
+      text: `The flags of ${copied.join(", ")} came with a copy of another environment. Have you checked that they are right for this one?`,
+      confirmButtonLabel: "Yes, confirm them",
+      cancelButtonLabel: "Not yet, only sync",
+    }, { width: 520, height: 260 });
+    return answer.confirmed;
+  }
+
+  async function run(moduleKey, confirm) {
+    const parameterTypes = {};
+    if (moduleKey) parameterTypes.ModuleKey = { typeName: "Edm.String", structuralProperty: 1 };
+    if (confirm) parameterTypes.ConfirmEnvironment = { typeName: "Edm.Boolean", structuralProperty: 1 };
     const request = {
       getMetadata: () => ({
         boundParameter: null,
         operationType: 0,
         operationName: "pdw_SyncFeatureManifests",
-        parameterTypes: moduleKey ? { ModuleKey: { typeName: "Edm.String", structuralProperty: 1 } } : {},
+        parameterTypes,
       }),
     };
     if (moduleKey) request.ModuleKey = moduleKey;
+    if (confirm) request.ConfirmEnvironment = true;
     const response = await xrm().WebApi.online.execute(request);
     const body = await response.json();
     return { succeeded: body.Succeeded, ...JSON.parse(body.ResultJson) };
@@ -110,10 +172,12 @@ window.pdw = pdw;
     if (form?.data.entity.getIsDirty()) {
       try { await form.data.save(); } catch { return; }
     }
+    const moduleKey = form?.getAttribute("pdw_key").getValue();
+    const confirm = await askToConfirm(moduleKey);
     let dialog;
     xrm().Utility.showProgressIndicator("Syncing feature flags...");
     try {
-      const result = await run(form?.getAttribute("pdw_key").getValue());
+      const result = await run(moduleKey, confirm);
       dialog = { title: result.succeeded ? "Sync finished" : "Sync finished with errors", text: summarize(result) };
     } catch (e) {
       dialog = { title: "Sync failed", text: `Nothing was changed. ${e?.message || e}` };
@@ -123,6 +187,7 @@ window.pdw = pdw;
     await xrm().Navigation.openAlertDialog(dialog, { width: 520, height: 320 });
     if (form) {
       await form.data.refresh(false);
+      if (confirm) await showCopyNote(form, form.data.entity.getId());
       form.getControl("features")?.refresh();
     } else control?.refresh?.();
   }
