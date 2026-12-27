@@ -159,9 +159,9 @@ sealed partial class SyncVerifier(ServiceClient c)
             var names = granted.Select(p => p.PrivilegeName).ToArray();
             // Compare every privilege, not only those of the flag tables.
             var missing = expected.Except(names, StringComparer.OrdinalIgnoreCase).ToArray();
-            var extra = names.Except(expected, StringComparer.OrdinalIgnoreCase).ToArray();
+            var extra = names.Except(expected.Concat(Deployer.PlatformPrivileges), StringComparer.OrdinalIgnoreCase).ToArray();
             var depth = granted.Where(p => p.Depth != Microsoft.Crm.Sdk.Messages.PrivilegeDepth.Global).Select(p => p.PrivilegeName).ToArray();
-            Check($"role '{name}' grants exactly its {expected.Length} privileges", missing.Length + extra.Length + depth.Length == 0,
+            Check($"role '{name}' grants only its {expected.Length} privileges and the platform's own", missing.Length + extra.Length + depth.Length == 0,
                 $"missing: {string.Join(", ", missing)}; extra: {string.Join(", ", extra)}; not at organization level: {string.Join(", ", depth)}");
         }
     }

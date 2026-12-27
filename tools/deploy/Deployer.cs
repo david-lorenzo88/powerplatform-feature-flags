@@ -314,6 +314,9 @@ sealed partial class Deployer(ServiceClient c, string root, string startAt = nul
             .Concat(new[] { "prvWritepdw_module", "prvWritepdw_feature", "prvAppendpdw_feature", "prvAppendTopdw_featureversion", AuditHistoryPrivilege }).ToArray()
     };
 
+    // Dataverse keeps these on every role, Basic User included, even after they are replaced.
+    internal static readonly string[] PlatformPrivileges = { "prvReadSharePointDocument", "prvReadSharePointData", "prvWriteSharePointData", "prvCreateSharePointData" };
+
     internal static Guid? FindRole(ServiceClient c, string name)
     {
         var q = new QueryExpression("role");
@@ -342,7 +345,7 @@ sealed partial class Deployer(ServiceClient c, string root, string startAt = nul
         q.Criteria.AddCondition("name", ConditionOperator.In, privileges.Cast<object>().ToArray());
         var found = c.RetrieveMultiple(q).Entities;
         if (found.Count != privileges.Length) throw new InvalidOperationException($"Found {found.Count} of {privileges.Length} privileges for {name}.");
-        // Replace, not add: Dataverse gives every new role some defaults, such as writing SharePoint data.
+        // Replace, not add: Dataverse gives every new role some defaults, such as reading plug-in assemblies.
         c.Execute(new ReplacePrivilegesRoleRequest
         {
             RoleId = id,
