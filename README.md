@@ -43,6 +43,17 @@ dotnet run --project tools/deploy -- sync https://yourorg.crm.dynamics.com you@e
 
 Add a module key at the end to sync only that module. `verify-sync` tests the sync, and `verify-rules` the admin rules and security roles. Both use a temporary module and remove it afterwards.
 
+### Move to other environments
+
+```powershell
+dotnet run --project tools/deploy -- export https://yourdev.crm.dynamics.com you@example.com 0.2.0.0
+dotnet run --project tools/deploy -- import https://yourtest.crm.dynamics.com you@example.com
+dotnet run --project tools/deploy -- sync https://yourtest.crm.dynamics.com you@example.com
+dotnet run --project tools/deploy -- verify-managed https://yourtest.crm.dynamics.com you@example.com
+```
+
+`export` sets the version, writes the zip files to `out/` and unpacks them to `src/solution/`, which needs the Power Platform CLI (`pac`). `import` installs or upgrades the managed solutions, and refuses an environment where they are unmanaged. `verify-managed` uses the sample and a temporary module, so run it in test environments only.
+
 ### Admin app
 
 The **Feature Flags** app shows modules and features, and has Sync buttons. `deploy` prints its address; `verify-app` checks the app and its views with a temporary module.
