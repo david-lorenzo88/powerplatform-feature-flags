@@ -1,0 +1,134 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<forms xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <systemform>
+    <formid>{b1f00002-0f1a-4c5e-9a01-000000000001}</formid>
+    <IntroducedVersion>0.1.0.0</IntroducedVersion>
+    <FormPresentation>0</FormPresentation>
+    <FormActivationState>1</FormActivationState>
+    <form>
+      <tabs>
+        <tab name="general" id="{df0a322b-052b-4f80-8e05-b5184510e8ce}" expanded="true" showlabel="true">
+          <labels>
+            <label description="General" languagecode="1033" />
+          </labels>
+          <columns>
+            <column width="50%">
+              <sections>
+                <section name="settings" id="{eac53ad5-3da2-424c-925b-f99e6b180d38}" showlabel="true" showbar="false" columns="1">
+                  <labels>
+                    <label description="Settings in this environment" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{d00598fd-0b36-405f-a912-ef476353f07f}">
+                        <labels>
+                          <label description="Enabled" languagecode="1033" />
+                        </labels>
+                        <control id="pdw_isenabled" classid="{67FAC785-CD58-4F9F-ABB3-4B7DDC6ED5ED}" datafieldname="pdw_isenabled" disabled="false"></control>
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+                <section name="manifest" id="{33f0bb62-6639-4e73-84d5-ad797fa62d37}" showlabel="true" showbar="false" columns="1">
+                  <labels>
+                    <label description="From the manifest" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{7b67fe8c-acaf-411e-a23e-89e45622db22}">
+                        <labels>
+                          <label description="Name" languagecode="1033" />
+                        </labels>
+                        <control id="pdw_name" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="pdw_name" disabled="true"></control>
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{588fa81c-6b58-4b17-b1bc-806cc02cfc35}">
+                        <labels>
+                          <label description="Key" languagecode="1033" />
+                        </labels>
+                        <control id="pdw_key" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="pdw_key" disabled="true"></control>
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{b747552b-0af0-4eae-8d44-68286f68df55}">
+                        <labels>
+                          <label description="Solution" languagecode="1033" />
+                        </labels>
+                        <control id="pdw_solutionname" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="pdw_solutionname" disabled="true"></control>
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{4e5d18a9-fd8c-4f28-9461-39adf476ea8f}">
+                        <labels>
+                          <label description="Last changed by sync" languagecode="1033" />
+                        </labels>
+                        <control id="pdw_lastsyncedon" classid="{5B773807-9FB2-42db-97C3-7A91EFF8ADFF}" datafieldname="pdw_lastsyncedon" disabled="true"></control>
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+              </sections>
+            </column>
+            <column width="50%">
+              <sections>
+                <section name="features_section" id="{50acbf75-e566-4c3a-866b-8611f38ccb46}" showlabel="false" showbar="false" columns="1">
+                  <labels>
+                    <label description="Features" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{83cd0961-6d7c-405b-a18a-5696a58b06ba}" showlabel="true" rowspan="6">
+                        <labels>
+                          <label description="Features" languagecode="1033" />
+                        </labels>
+                        <control id="features" classid="{E7A81278-8635-4d9e-8D4D-59480B391C5B}" indicationOfSubgrid="true">
+                          <parameters>
+                            <ViewId>{160d9f27-571c-403d-9c2c-60e5fada9f93}</ViewId>
+                            <IsUserView>false</IsUserView>
+                            <RelationshipName>pdw_feature_pdw_moduleid</RelationshipName>
+                            <TargetEntityType>pdw_feature</TargetEntityType>
+                            <AutoExpand>Fixed</AutoExpand>
+                            <EnableQuickFind>false</EnableQuickFind>
+                            <EnableViewPicker>false</EnableViewPicker>
+                            <EnableJumpBar>false</EnableJumpBar>
+                            <ChartGridMode>Grid</ChartGridMode>
+                            <EnableChartPicker>false</EnableChartPicker>
+                            <RecordsPerPage>8</RecordsPerPage>
+                          </parameters>
+                        </control>
+                      </cell>
+                    </row>
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+      </tabs>
+      <events>
+        <event name="onload" application="false" active="false">
+          <Handlers>
+            <Handler functionName="pdw.FlagAdmin.onModuleLoad" libraryName="pdw_/featureflags/admin.js" handlerUniqueId="{f4907017-1eda-4cd0-9e09-003bbe42fdaf}" enabled="true" parameters="" passExecutionContext="true" />
+          </Handlers>
+        </event>
+      </events>
+      <formLibraries>
+        <Library name="pdw_/featureflags/admin.js" libraryUniqueId="{48a3d606-c6e2-4999-926c-fa337850645f}" />
+      </formLibraries>
+      <DisplayConditions Order="0" FallbackForm="true">
+        <Everyone />
+      </DisplayConditions>
+    </form>
+    <IsCustomizable>1</IsCustomizable>
+    <CanBeDeleted>1</CanBeDeleted>
+    <LocalizedNames>
+      <LocalizedName description="Module" languagecode="1033" />
+    </LocalizedNames>
+  </systemform>
+</forms>

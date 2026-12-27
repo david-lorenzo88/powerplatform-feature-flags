@@ -1,0 +1,41 @@
+<appaction uniquename="pdw_SyncFeatureManifests!pdw_module!main">
+  <appmoduleid>
+    <uniquename>pdw_FeatureFlags</uniquename>
+  </appmoduleid>
+  <buttonaccessibilitytext default="Sync all">
+    <label description="Sync all" languagecode="1033" />
+  </buttonaccessibilitytext>
+  <buttonlabeltext default="Sync all">
+    <label description="Sync all" languagecode="1033" />
+  </buttonlabeltext>
+  <buttontooltipdescription default="Sync every module's manifest">
+    <label description="Sync every module's manifest" languagecode="1033" />
+  </buttontooltipdescription>
+  <buttontooltiptitle default="Sync all">
+    <label description="Sync all" languagecode="1033" />
+  </buttontooltiptitle>
+  <context>1</context>
+  <contextentity>
+    <logicalname>pdw_module</logicalname>
+  </contextentity>
+  <contextvalue>pdw_module</contextvalue>
+  <fonticon>$clientsvg:Refresh</fonticon>
+  <hidden>0</hidden>
+  <iscustomizable>1</iscustomizable>
+  <isdisabled>0</isdisabled>
+  <isgrouptitlehidden>0</isgrouptitlehidden>
+  <location>1</location>
+  <name>pdw_SyncFeatureManifests.main</name>
+  <onclickeventjavascriptfunctionname>pdw.FlagAdmin.sync</onclickeventjavascriptfunctionname>
+  <onclickeventjavascriptparameters>[{"type":5,"value":null}]</onclickeventjavascriptparameters>
+  <onclickeventjavascriptwebresourceid>
+    <webresourceid>8c4050cf-51fe-f111-a2cd-0022480b18ff</webresourceid>
+  </onclickeventjavascriptwebresourceid>
+  <onclickeventtype>2</onclickeventtype>
+  <origin>0</origin>
+  <sequence>1.0000000000</sequence>
+  <statecode>0</statecode>
+  <statuscode>1</statuscode>
+  <type>0</type>
+  <visibilitytype>0</visibilitytype>
+</appaction>

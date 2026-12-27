@@ -1,0 +1,7 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<EntityRelationships xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <EntityRelationship Name="lk_pdw_sampleorder_createdby" />
+  <EntityRelationship Name="lk_pdw_sampleorder_modifiedby" />
+  <EntityRelationship Name="organization_pdw_sampleorder" />
+  <EntityRelationship Name="pdw_sampleorder_pdw_parentorderid" />
+</EntityRelationships>

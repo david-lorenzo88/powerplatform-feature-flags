@@ -1,0 +1,12 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<PluginAssembly FullName="Pdw.FeatureFlags.Sample, Version=1.0.0.0, Culture=neutral, PublicKeyToken=d37b2f789a88313e" PluginAssemblyId="d39ae28f-1ffe-f111-a2cd-0022480b18ff" CustomizationLevel="1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <IsolationMode>2</IsolationMode>
+  <SourceType>0</SourceType>
+  <IntroducedVersion>0.1.0.0</IntroducedVersion>
+  <FileName>/PluginAssemblies/PdwFeatureFlagsSample-D39AE28F-1FFE-F111-A2CD-0022480B18FF/PdwFeatureFlagsSample.dll</FileName>
+  <PluginTypes>
+    <PluginType AssemblyQualifiedName="Pdw.FeatureFlags.Sample.StampOrderPlugin, Pdw.FeatureFlags.Sample, Version=1.0.0.0, Culture=neutral, PublicKeyToken=d37b2f789a88313e" PluginTypeId="d69ae28f-1ffe-f111-a2cd-0022480b18ff" Name="Pdw.FeatureFlags.Sample.StampOrderPlugin">
+      <FriendlyName>Pdw.FeatureFlags.Sample.StampOrderPlugin</FriendlyName>
+    </PluginType>
+  </PluginTypes>
+</PluginAssembly>

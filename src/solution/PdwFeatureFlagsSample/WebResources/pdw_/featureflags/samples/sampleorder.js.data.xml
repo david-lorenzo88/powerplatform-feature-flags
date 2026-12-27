@@ -1,0 +1,14 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<WebResource xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <WebResourceId>{f99ae28f-1ffe-f111-a2cd-0022480b18ff}</WebResourceId>
+  <Name>pdw_/featureflags/samples/sampleorder.js</Name>
+  <DisplayName>pdw_/featureflags/samples/sampleorder.js</DisplayName>
+  <WebResourceType>3</WebResourceType>
+  <IntroducedVersion>0.1.0.0</IntroducedVersion>
+  <IsEnabledForMobileClient>0</IsEnabledForMobileClient>
+  <IsAvailableForMobileOffline>0</IsAvailableForMobileOffline>
+  <IsCustomizable>1</IsCustomizable>
+  <CanBeDeleted>1</CanBeDeleted>
+  <IsHidden>0</IsHidden>
+  <FileName>/WebResources/pdw_featureflagssamplessampleorderjsF99AE28F-1FFE-F111-A2CD-0022480B18FF</FileName>
+</WebResource>

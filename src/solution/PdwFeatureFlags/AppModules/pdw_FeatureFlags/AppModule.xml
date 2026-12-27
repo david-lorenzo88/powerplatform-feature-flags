@@ -1,0 +1,55 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AppModule>
+  <UniqueName>pdw_FeatureFlags</UniqueName>
+  <IntroducedVersion>0.1.0.0</IntroducedVersion>
+  <WebResourceId>953b9fac-1e5e-e611-80d6-00155ded156f</WebResourceId>
+  <OptimizedFor></OptimizedFor>
+  <statecode>0</statecode>
+  <statuscode>1</statuscode>
+  <FormFactor>1</FormFactor>
+  <ClientType>4</ClientType>
+  <NavigationType>0</NavigationType>
+  <AppModuleComponents>
+    <AppModuleComponent type="1" schemaName="entity" />
+    <AppModuleComponent type="1" schemaName="entity" />
+    <AppModuleComponent type="1" schemaName="entity" />
+    <AppModuleComponent type="1" schemaName="entity" />
+    <AppModuleComponent type="26" id="{b1f00001-0f1a-4c5e-9a01-000000000001}" />
+    <AppModuleComponent type="26" id="{b1f00001-0f1a-4c5e-9a01-000000000002}" />
+    <AppModuleComponent type="26" id="{b1f00001-0f1a-4c5e-9a01-000000000003}" />
+    <AppModuleComponent type="26" id="{b1f00001-0f1a-4c5e-9a01-000000000004}" />
+    <AppModuleComponent type="26" id="{b1f00001-0f1a-4c5e-9a01-000000000005}" />
+    <AppModuleComponent type="26" id="{b1f00001-0f1a-4c5e-9a01-000000000006}" />
+    <AppModuleComponent type="26" id="{b1f00001-0f1a-4c5e-9a01-000000000007}" />
+    <AppModuleComponent type="26" id="{7d3ca2bf-ae0e-4d4a-b67f-162f045cd35e}" />
+    <AppModuleComponent type="26" id="{6b6d424e-9115-405c-b5fe-287e59b6e06e}" />
+    <AppModuleComponent type="26" id="{fc3e0756-7ed2-4fa1-8d11-390bddd4e09f}" />
+    <AppModuleComponent type="26" id="{31b9971e-d256-4572-a038-41f456603356}" />
+    <AppModuleComponent type="26" id="{160d9f27-571c-403d-9c2c-60e5fada9f93}" />
+    <AppModuleComponent type="26" id="{7b0d2f71-b212-4a0a-9fc2-9432846b7139}" />
+    <AppModuleComponent type="26" id="{6511b8e8-d134-439f-a790-de5e79af02f3}" />
+    <AppModuleComponent type="60" id="{b1f00002-0f1a-4c5e-9a01-000000000001}" />
+    <AppModuleComponent type="60" id="{b1f00002-0f1a-4c5e-9a01-000000000002}" />
+    <AppModuleComponent type="60" id="{b1f00002-0f1a-4c5e-9a01-000000000003}" />
+    <AppModuleComponent type="60" id="{b1f00002-0f1a-4c5e-9a01-000000000004}" />
+    <AppModuleComponent type="62" schemaName="pdw_FeatureFlags" />
+  </AppModuleComponents>
+  <AppModuleRoleMaps>
+    <Role id="{79444cd7-50fe-f111-a2cd-0022480b18ff}" />
+    <Role id="{f82c56d1-50fe-f111-a2cd-0022480b18ff}" />
+    <Role id="{627090ff-40a3-4053-8790-584edc5be201}" />
+    <Role id="{119f245c-3cc8-4b62-b31c-d1a046ced15d}" />
+  </AppModuleRoleMaps>
+  <LocalizedNames>
+    <LocalizedName description="Feature Flags" languagecode="1033" />
+  </LocalizedNames>
+  <Descriptions>
+    <Description description="Turn features on or off and choose their version in this environment." languagecode="1033" />
+  </Descriptions>
+  <appsettings>
+    <appsetting settingdefinitionid.uniquename="AppChannel">
+      <iscustomizable>1</iscustomizable>
+      <value>1</value>
+    </appsetting>
+  </appsettings>
+</AppModule>

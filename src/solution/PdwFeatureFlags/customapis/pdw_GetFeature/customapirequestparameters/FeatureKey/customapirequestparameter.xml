@@ -1,0 +1,12 @@
+<customapirequestparameter uniquename="FeatureKey">
+  <description default="FeatureKey">
+    <label description="FeatureKey" languagecode="1033" />
+  </description>
+  <displayname default="FeatureKey">
+    <label description="FeatureKey" languagecode="1033" />
+  </displayname>
+  <iscustomizable>1</iscustomizable>
+  <isoptional>0</isoptional>
+  <name>pdw_GetFeature.FeatureKey</name>
+  <type>10</type>
+</customapirequestparameter>

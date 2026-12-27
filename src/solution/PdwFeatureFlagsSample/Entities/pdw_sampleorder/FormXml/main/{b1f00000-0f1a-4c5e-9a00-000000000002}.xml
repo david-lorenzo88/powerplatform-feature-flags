@@ -1,0 +1,105 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<forms xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <systemform>
+    <formid>{b1f00000-0f1a-4c5e-9a00-000000000002}</formid>
+    <IntroducedVersion>0.1.0.0</IntroducedVersion>
+    <FormPresentation>0</FormPresentation>
+    <FormActivationState>1</FormActivationState>
+    <form>
+      <tabs>
+        <tab name="general" id="{abb08655-6535-4bdb-890f-f845fd1c475a}" expanded="true" showlabel="true">
+          <labels>
+            <label description="Order v2" languagecode="1033" />
+          </labels>
+          <columns>
+            <column width="100%">
+              <sections>
+                <section name="main" id="{ea610781-bf17-4ea3-b4d7-149b0d8f370b}" showlabel="true" showbar="false" columns="1">
+                  <labels>
+                    <label description="Order v2" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{0053fe1d-b30c-48e5-b538-de7d789fdcdb}">
+                        <labels>
+                          <label description="Name" languagecode="1033" />
+                        </labels>
+                        <control id="pdw_name" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="pdw_name" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{4ec45e24-6b9e-4ef8-b457-59b3e590267c}">
+                        <labels>
+                          <label description="Processed by" languagecode="1033" />
+                        </labels>
+                        <control id="pdw_processedby" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="pdw_processedby" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{b734dfb8-3c89-433f-aa8b-fd6f86ffae8c}">
+                        <labels>
+                          <label description="Parent order" languagecode="1033" />
+                        </labels>
+                        <control id="pdw_parentorderid" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="pdw_parentorderid" disabled="false">
+                          <parameters>
+                            <IsInlineNewEnabled>false</IsInlineNewEnabled>
+                          </parameters>
+                        </control>
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{fe9d4f04-d2e1-4b7e-aa09-3dc49168f9de}" showlabel="true" rowspan="6">
+                        <labels>
+                          <label description="Child orders" languagecode="1033" />
+                        </labels>
+                        <control id="child_orders" classid="{E7A81278-8635-4d9e-8D4D-59480B391C5B}" indicationOfSubgrid="true">
+                          <parameters>
+                            <ViewId>{d9c86a8a-afb9-4885-ac4c-4b00d1f81950}</ViewId>
+                            <IsUserView>false</IsUserView>
+                            <RelationshipName>pdw_sampleorder_pdw_parentorderid</RelationshipName>
+                            <TargetEntityType>pdw_sampleorder</TargetEntityType>
+                            <AutoExpand>Fixed</AutoExpand>
+                            <EnableQuickFind>false</EnableQuickFind>
+                            <EnableViewPicker>false</EnableViewPicker>
+                            <EnableJumpBar>false</EnableJumpBar>
+                            <ChartGridMode>Grid</ChartGridMode>
+                            <EnableChartPicker>false</EnableChartPicker>
+                            <RecordsPerPage>8</RecordsPerPage>
+                          </parameters>
+                        </control>
+                      </cell>
+                    </row>
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+      </tabs>
+      <events>
+        <event name="onload" application="false" active="false">
+          <Handlers>
+            <Handler functionName="PdwSample.onLoad" libraryName="pdw_/featureflags/samples/sampleorder.js" handlerUniqueId="{be635d84-86e0-452c-9549-39ba60500931}" enabled="true" parameters="" passExecutionContext="true" />
+          </Handlers>
+        </event>
+      </events>
+      <formLibraries>
+        <Library name="pdw_/featureflags/featureflags.js" libraryUniqueId="{6e6e4345-a0e6-4348-859e-d5389323bf6c}" />
+        <Library name="pdw_/featureflags/samples/sampleorder.js" libraryUniqueId="{09022dd6-2ec3-427b-a170-4c9c7cc74897}" />
+      </formLibraries>
+      <DisplayConditions Order="0" FallbackForm="true">
+        <Everyone />
+      </DisplayConditions>
+    </form>
+    <IsCustomizable>1</IsCustomizable>
+    <CanBeDeleted>1</CanBeDeleted>
+    <LocalizedNames>
+      <LocalizedName description="Order v2" languagecode="1033" />
+    </LocalizedNames>
+  </systemform>
+</forms>

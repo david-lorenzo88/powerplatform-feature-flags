@@ -1,0 +1,260 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<forms xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <systemform>
+    <formid>{b1f00002-0f1a-4c5e-9a01-000000000002}</formid>
+    <IntroducedVersion>0.1.0.0</IntroducedVersion>
+    <FormPresentation>0</FormPresentation>
+    <FormActivationState>1</FormActivationState>
+    <form>
+      <tabs>
+        <tab name="general" id="{9f836d4b-28f2-44a0-b79c-37aed1d209ce}" expanded="true" showlabel="true">
+          <labels>
+            <label description="General" languagecode="1033" />
+          </labels>
+          <columns>
+            <column width="50%">
+              <sections>
+                <section name="settings" id="{6f57623d-d991-4b8a-8dc1-a638fc4ae8f3}" showlabel="true" showbar="false" columns="1">
+                  <labels>
+                    <label description="Settings in this environment" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{da6ad7ec-d944-458c-984e-7adfa81b5f87}">
+                        <labels>
+                          <label description="Enabled" languagecode="1033" />
+                        </labels>
+                        <control id="pdw_isenabled" classid="{67FAC785-CD58-4F9F-ABB3-4B7DDC6ED5ED}" datafieldname="pdw_isenabled" disabled="false"></control>
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{a6c6f1ea-6b0a-4157-aa77-f678dd2d84ab}">
+                        <labels>
+                          <label description="Active version" languagecode="1033" />
+                        </labels>
+                        <control id="pdw_activeversionid" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="pdw_activeversionid" disabled="false">
+                          <parameters>
+                            <IsInlineNewEnabled>false</IsInlineNewEnabled>
+                          </parameters>
+                        </control>
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+                <section name="manifest" id="{1288d638-43a6-4d67-88ea-e672322368ae}" showlabel="true" showbar="false" columns="1">
+                  <labels>
+                    <label description="From the manifest" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{f701ca85-47c8-46a4-8b5c-6cdce3a9a340}">
+                        <labels>
+                          <label description="Name" languagecode="1033" />
+                        </labels>
+                        <control id="pdw_name" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="pdw_name" disabled="true"></control>
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{5bbdaf4d-bd4a-4edf-aefb-586a738f60be}">
+                        <labels>
+                          <label description="Key" languagecode="1033" />
+                        </labels>
+                        <control id="pdw_key" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="pdw_key" disabled="true"></control>
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{4baffb48-8934-4146-9462-72ff03057e87}">
+                        <labels>
+                          <label description="Module" languagecode="1033" />
+                        </labels>
+                        <control id="pdw_moduleid" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="pdw_moduleid" disabled="true">
+                          <parameters>
+                            <IsInlineNewEnabled>false</IsInlineNewEnabled>
+                          </parameters>
+                        </control>
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{7ac918a8-97b9-47f8-a73e-1be46dd9a4df}" rowspan="3">
+                        <labels>
+                          <label description="Description" languagecode="1033" />
+                        </labels>
+                        <control id="pdw_description" classid="{E0DECE4B-6FC8-4a8f-A065-082708572369}" datafieldname="pdw_description" disabled="true"></control>
+                      </cell>
+                    </row>
+                    <row />
+                    <row />
+                    <row>
+                      <cell id="{762040d0-aeed-4673-bc5f-f9cc4fee8d5c}">
+                        <labels>
+                          <label description="Owner" languagecode="1033" />
+                        </labels>
+                        <control id="pdw_ownername" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="pdw_ownername" disabled="true"></control>
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{bb1ff6ec-582e-4133-a89b-3f480e2ec9eb}">
+                        <labels>
+                          <label description="Lifecycle" languagecode="1033" />
+                        </labels>
+                        <control id="pdw_lifecycle" classid="{3EF39988-22BB-4f0b-BBBE-64B5A3748AEE}" datafieldname="pdw_lifecycle" disabled="true"></control>
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{496be18a-324b-42a3-a5a3-20ceff3594b0}">
+                        <labels>
+                          <label description="Planned removal date" languagecode="1033" />
+                        </labels>
+                        <control id="pdw_plannedremovaldate" classid="{5B773807-9FB2-42db-97C3-7A91EFF8ADFF}" datafieldname="pdw_plannedremovaldate" disabled="true"></control>
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{d885b83c-ea24-442a-ada3-a7d2deb9947a}">
+                        <labels>
+                          <label description="Default enabled" languagecode="1033" />
+                        </labels>
+                        <control id="pdw_defaultenabled" classid="{67FAC785-CD58-4F9F-ABB3-4B7DDC6ED5ED}" datafieldname="pdw_defaultenabled" disabled="true"></control>
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{ea6f028f-e9b9-4310-b208-be39e7ffca55}">
+                        <labels>
+                          <label description="Default version" languagecode="1033" />
+                        </labels>
+                        <control id="pdw_defaultversion" classid="{C6D124CA-7EDA-4a60-AEA9-7FB8D318B68F}" datafieldname="pdw_defaultversion" disabled="true"></control>
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+              </sections>
+            </column>
+            <column width="50%">
+              <sections>
+                <section name="versions_section" id="{bc533213-3e6d-4e16-ac38-41b3dbdb2746}" showlabel="false" showbar="false" columns="1">
+                  <labels>
+                    <label description="Versions" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{db29e4a7-a77b-477c-859d-3d7706f6d454}" showlabel="true" rowspan="6">
+                        <labels>
+                          <label description="Versions" languagecode="1033" />
+                        </labels>
+                        <control id="versions" classid="{E7A81278-8635-4d9e-8D4D-59480B391C5B}" indicationOfSubgrid="true">
+                          <parameters>
+                            <ViewId>{31b9971e-d256-4572-a038-41f456603356}</ViewId>
+                            <IsUserView>false</IsUserView>
+                            <RelationshipName>pdw_featureversion_pdw_featureid</RelationshipName>
+                            <TargetEntityType>pdw_featureversion</TargetEntityType>
+                            <AutoExpand>Fixed</AutoExpand>
+                            <EnableQuickFind>false</EnableQuickFind>
+                            <EnableViewPicker>false</EnableViewPicker>
+                            <EnableJumpBar>false</EnableJumpBar>
+                            <ChartGridMode>Grid</ChartGridMode>
+                            <EnableChartPicker>false</EnableChartPicker>
+                            <RecordsPerPage>8</RecordsPerPage>
+                          </parameters>
+                        </control>
+                      </cell>
+                    </row>
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                  </rows>
+                </section>
+                <section name="requires_section" id="{189c2ee3-0ae8-4654-9b3c-e9df3cee6058}" showlabel="false" showbar="false" columns="1">
+                  <labels>
+                    <label description="Requires" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{7c437a7f-25c8-423f-b6a9-118710f3716e}" showlabel="true" rowspan="6">
+                        <labels>
+                          <label description="Requires" languagecode="1033" />
+                        </labels>
+                        <control id="requires" classid="{E7A81278-8635-4d9e-8D4D-59480B391C5B}" indicationOfSubgrid="true">
+                          <parameters>
+                            <ViewId>{b1f00001-0f1a-4c5e-9a01-000000000006}</ViewId>
+                            <IsUserView>false</IsUserView>
+                            <RelationshipName>pdw_featuredependency_pdw_featureid</RelationshipName>
+                            <TargetEntityType>pdw_featuredependency</TargetEntityType>
+                            <AutoExpand>Fixed</AutoExpand>
+                            <EnableQuickFind>false</EnableQuickFind>
+                            <EnableViewPicker>false</EnableViewPicker>
+                            <EnableJumpBar>false</EnableJumpBar>
+                            <ChartGridMode>Grid</ChartGridMode>
+                            <EnableChartPicker>false</EnableChartPicker>
+                            <RecordsPerPage>8</RecordsPerPage>
+                          </parameters>
+                        </control>
+                      </cell>
+                    </row>
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                  </rows>
+                </section>
+                <section name="requiredby_section" id="{da425ca9-c88c-4bf0-8600-923fe5ba5646}" showlabel="false" showbar="false" columns="1">
+                  <labels>
+                    <label description="Required by" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{0ad8559e-3fea-4720-9b8e-3a678e63aa6e}" showlabel="true" rowspan="6">
+                        <labels>
+                          <label description="Required by" languagecode="1033" />
+                        </labels>
+                        <control id="requiredby" classid="{E7A81278-8635-4d9e-8D4D-59480B391C5B}" indicationOfSubgrid="true">
+                          <parameters>
+                            <ViewId>{b1f00001-0f1a-4c5e-9a01-000000000007}</ViewId>
+                            <IsUserView>false</IsUserView>
+                            <RelationshipName>pdw_featuredependency_pdw_requiredfeatureid</RelationshipName>
+                            <TargetEntityType>pdw_featuredependency</TargetEntityType>
+                            <AutoExpand>Fixed</AutoExpand>
+                            <EnableQuickFind>false</EnableQuickFind>
+                            <EnableViewPicker>false</EnableViewPicker>
+                            <EnableJumpBar>false</EnableJumpBar>
+                            <ChartGridMode>Grid</ChartGridMode>
+                            <EnableChartPicker>false</EnableChartPicker>
+                            <RecordsPerPage>8</RecordsPerPage>
+                          </parameters>
+                        </control>
+                      </cell>
+                    </row>
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                    <row />
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+      </tabs>
+      <events>
+        <event name="onload" application="false" active="false">
+          <Handlers>
+            <Handler functionName="pdw.FlagAdmin.onFeatureLoad" libraryName="pdw_/featureflags/admin.js" handlerUniqueId="{418894f7-0e19-4609-a562-e0c11f6c5720}" enabled="true" parameters="" passExecutionContext="true" />
+          </Handlers>
+        </event>
+      </events>
+      <formLibraries>
+        <Library name="pdw_/featureflags/admin.js" libraryUniqueId="{a62500bf-71ae-4b30-b93f-9c152a512d60}" />
+      </formLibraries>
+      <DisplayConditions Order="0" FallbackForm="true">
+        <Everyone />
+      </DisplayConditions>
+    </form>
+    <IsCustomizable>1</IsCustomizable>
+    <CanBeDeleted>1</CanBeDeleted>
+    <LocalizedNames>
+      <LocalizedName description="Feature" languagecode="1033" />
+    </LocalizedNames>
+  </systemform>
+</forms>

@@ -1,0 +1,40 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<savedqueries xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <savedquery>
+    <IsCustomizable>1</IsCustomizable>
+    <CanBeDeleted>1</CanBeDeleted>
+    <isquickfindquery>0</isquickfindquery>
+    <isprivate>0</isprivate>
+    <isdefault>0</isdefault>
+    <savedqueryid>{b1f00001-0f1a-4c5e-9a01-000000000007}</savedqueryid>
+    <layoutxml>
+      <grid name="resultset" jump="pdw_name" select="1" icon="1" preview="1">
+        <row name="result" id="pdw_featuredependencyid">
+          <cell name="pdw_featureid" width="240" />
+          <cell name="pdw_minimumversion" width="130" />
+          <cell name="other.pdw_isenabled" width="110" />
+          <cell name="other.pdw_activeversionid" width="200" />
+        </row>
+      </grid>
+    </layoutxml>
+    <querytype>0</querytype>
+    <fetchxml>
+      <fetch version="1.0" mapping="logical">
+        <entity name="pdw_featuredependency">
+          <attribute name="pdw_featuredependencyid" />
+          <attribute name="pdw_featureid" />
+          <attribute name="pdw_minimumversion" />
+          <order attribute="pdw_name" descending="false" />
+          <link-entity name="pdw_feature" from="pdw_featureid" to="pdw_featureid" link-type="outer" alias="other">
+            <attribute name="pdw_isenabled" />
+            <attribute name="pdw_activeversionid" />
+          </link-entity>
+        </entity>
+      </fetch>
+    </fetchxml>
+    <IntroducedVersion>0.1.0.0</IntroducedVersion>
+    <LocalizedNames>
+      <LocalizedName description="Required By" languagecode="1033" />
+    </LocalizedNames>
+  </savedquery>
+</savedqueries>

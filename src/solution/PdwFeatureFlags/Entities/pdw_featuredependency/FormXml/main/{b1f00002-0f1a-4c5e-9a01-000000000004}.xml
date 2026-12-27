@@ -1,0 +1,79 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<forms xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <systemform>
+    <formid>{b1f00002-0f1a-4c5e-9a01-000000000004}</formid>
+    <IntroducedVersion>0.1.0.0</IntroducedVersion>
+    <FormPresentation>0</FormPresentation>
+    <FormActivationState>1</FormActivationState>
+    <form>
+      <tabs>
+        <tab name="general" id="{03e0170b-dc36-4f09-9d10-85c5eaf70aa5}" expanded="true" showlabel="true">
+          <labels>
+            <label description="General" languagecode="1033" />
+          </labels>
+          <columns>
+            <column width="100%">
+              <sections>
+                <section name="manifest" id="{363d69b4-49ab-4d48-af10-e62277711728}" showlabel="true" showbar="false" columns="1">
+                  <labels>
+                    <label description="From the manifest" languagecode="1033" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{f968b33b-c6dc-46d9-9184-b48cff9ff4ed}">
+                        <labels>
+                          <label description="Name" languagecode="1033" />
+                        </labels>
+                        <control id="pdw_name" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="pdw_name" disabled="true"></control>
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{2008d557-e04b-4a0f-982f-938f1155df74}">
+                        <labels>
+                          <label description="Feature" languagecode="1033" />
+                        </labels>
+                        <control id="pdw_featureid" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="pdw_featureid" disabled="true">
+                          <parameters>
+                            <IsInlineNewEnabled>false</IsInlineNewEnabled>
+                          </parameters>
+                        </control>
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{88808b23-d5a1-4acb-84f4-8fde9ec2b55c}">
+                        <labels>
+                          <label description="Required feature" languagecode="1033" />
+                        </labels>
+                        <control id="pdw_requiredfeatureid" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="pdw_requiredfeatureid" disabled="true">
+                          <parameters>
+                            <IsInlineNewEnabled>false</IsInlineNewEnabled>
+                          </parameters>
+                        </control>
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{ac4f383a-ebb4-4b50-9c83-3da52e286885}">
+                        <labels>
+                          <label description="Minimum version" languagecode="1033" />
+                        </labels>
+                        <control id="pdw_minimumversion" classid="{C6D124CA-7EDA-4a60-AEA9-7FB8D318B68F}" datafieldname="pdw_minimumversion" disabled="true"></control>
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+      </tabs>
+      <DisplayConditions Order="0" FallbackForm="true">
+        <Everyone />
+      </DisplayConditions>
+    </form>
+    <IsCustomizable>1</IsCustomizable>
+    <CanBeDeleted>1</CanBeDeleted>
+    <LocalizedNames>
+      <LocalizedName description="Feature Dependency" languagecode="1033" />
+    </LocalizedNames>
+  </systemform>
+</forms>

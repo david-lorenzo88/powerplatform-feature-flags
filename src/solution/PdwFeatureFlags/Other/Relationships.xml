@@ -1,0 +1,20 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<EntityRelationships xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <EntityRelationship Name="lk_pdw_feature_createdby" />
+  <EntityRelationship Name="lk_pdw_feature_modifiedby" />
+  <EntityRelationship Name="lk_pdw_featuredependency_createdby" />
+  <EntityRelationship Name="lk_pdw_featuredependency_modifiedby" />
+  <EntityRelationship Name="lk_pdw_featureversion_createdby" />
+  <EntityRelationship Name="lk_pdw_featureversion_modifiedby" />
+  <EntityRelationship Name="lk_pdw_module_createdby" />
+  <EntityRelationship Name="lk_pdw_module_modifiedby" />
+  <EntityRelationship Name="organization_pdw_feature" />
+  <EntityRelationship Name="organization_pdw_featuredependency" />
+  <EntityRelationship Name="organization_pdw_featureversion" />
+  <EntityRelationship Name="organization_pdw_module" />
+  <EntityRelationship Name="pdw_feature_pdw_activeversionid" />
+  <EntityRelationship Name="pdw_feature_pdw_moduleid" />
+  <EntityRelationship Name="pdw_featuredependency_pdw_featureid" />
+  <EntityRelationship Name="pdw_featuredependency_pdw_requiredfeatureid" />
+  <EntityRelationship Name="pdw_featureversion_pdw_featureid" />
+</EntityRelationships>

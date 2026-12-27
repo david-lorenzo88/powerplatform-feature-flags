@@ -1,0 +1,11 @@
+<customapiresponseproperty uniquename="FeaturesJson">
+  <description default="FeaturesJson">
+    <label description="FeaturesJson" languagecode="1033" />
+  </description>
+  <displayname default="FeaturesJson">
+    <label description="FeaturesJson" languagecode="1033" />
+  </displayname>
+  <iscustomizable>1</iscustomizable>
+  <name>pdw_GetFeatures.FeaturesJson</name>
+  <type>10</type>
+</customapiresponseproperty>

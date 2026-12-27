@@ -1,0 +1,11 @@
+<customapiresponseproperty uniquename="Succeeded">
+  <description default="Succeeded">
+    <label description="Succeeded" languagecode="1033" />
+  </description>
+  <displayname default="Succeeded">
+    <label description="Succeeded" languagecode="1033" />
+  </displayname>
+  <iscustomizable>1</iscustomizable>
+  <name>pdw_SyncFeatureManifests.Succeeded</name>
+  <type>0</type>
+</customapiresponseproperty>

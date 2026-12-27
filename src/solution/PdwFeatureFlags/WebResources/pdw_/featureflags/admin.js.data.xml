@@ -1,0 +1,14 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<WebResource xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <WebResourceId>{8c4050cf-51fe-f111-a2cd-0022480b18ff}</WebResourceId>
+  <Name>pdw_/featureflags/admin.js</Name>
+  <DisplayName>pdw_/featureflags/admin.js</DisplayName>
+  <WebResourceType>3</WebResourceType>
+  <IntroducedVersion>0.1.0.0</IntroducedVersion>
+  <IsEnabledForMobileClient>0</IsEnabledForMobileClient>
+  <IsAvailableForMobileOffline>0</IsAvailableForMobileOffline>
+  <IsCustomizable>1</IsCustomizable>
+  <CanBeDeleted>1</CanBeDeleted>
+  <IsHidden>0</IsHidden>
+  <FileName>/WebResources/pdw_featureflagsadminjs8C4050CF-51FE-F111-A2CD-0022480B18FF</FileName>
+</WebResource>

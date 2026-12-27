@@ -1,0 +1,19 @@
+<customapi uniquename="pdw_SyncFeatureManifests">
+  <allowedcustomprocessingsteptype>0</allowedcustomprocessingsteptype>
+  <bindingtype>0</bindingtype>
+  <description default="Sync Feature Manifests">
+    <label description="Sync Feature Manifests" languagecode="1033" />
+  </description>
+  <displayname default="Sync Feature Manifests">
+    <label description="Sync Feature Manifests" languagecode="1033" />
+  </displayname>
+  <executeprivilegename>prvWritepdw_feature</executeprivilegename>
+  <iscustomizable>1</iscustomizable>
+  <isfunction>0</isfunction>
+  <isprivate>0</isprivate>
+  <name>Sync Feature Manifests</name>
+  <plugintypeid>
+    <plugintypeexportkey>5225f826-2cfe-f111-a2cd-0022480b18ff</plugintypeexportkey>
+  </plugintypeid>
+  <workflowsdkstepenabled>0</workflowsdkstepenabled>
+</customapi>

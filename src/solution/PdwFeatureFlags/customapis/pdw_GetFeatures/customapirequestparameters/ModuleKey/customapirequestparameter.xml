@@ -1,0 +1,12 @@
+<customapirequestparameter uniquename="ModuleKey">
+  <description default="ModuleKey">
+    <label description="ModuleKey" languagecode="1033" />
+  </description>
+  <displayname default="ModuleKey">
+    <label description="ModuleKey" languagecode="1033" />
+  </displayname>
+  <iscustomizable>1</iscustomizable>
+  <isoptional>0</isoptional>
+  <name>pdw_GetFeatures.ModuleKey</name>
+  <type>10</type>
+</customapirequestparameter>

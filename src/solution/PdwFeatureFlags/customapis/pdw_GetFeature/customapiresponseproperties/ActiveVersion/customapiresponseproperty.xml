@@ -1,0 +1,11 @@
+<customapiresponseproperty uniquename="ActiveVersion">
+  <description default="ActiveVersion">
+    <label description="ActiveVersion" languagecode="1033" />
+  </description>
+  <displayname default="ActiveVersion">
+    <label description="ActiveVersion" languagecode="1033" />
+  </displayname>
+  <iscustomizable>1</iscustomizable>
+  <name>pdw_GetFeature.ActiveVersion</name>
+  <type>7</type>
+</customapiresponseproperty>

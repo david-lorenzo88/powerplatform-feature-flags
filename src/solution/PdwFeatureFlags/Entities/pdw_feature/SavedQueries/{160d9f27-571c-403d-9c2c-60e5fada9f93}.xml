@@ -1,0 +1,44 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<savedqueries xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <savedquery>
+    <IsCustomizable>1</IsCustomizable>
+    <CanBeDeleted>0</CanBeDeleted>
+    <isquickfindquery>0</isquickfindquery>
+    <isprivate>0</isprivate>
+    <isdefault>1</isdefault>
+    <savedqueryid>{160d9f27-571c-403d-9c2c-60e5fada9f93}</savedqueryid>
+    <layoutxml>
+      <grid name="resultset" jump="pdw_name" select="1" icon="1" preview="1">
+        <row name="result" id="pdw_featureid">
+          <cell name="pdw_name" width="260" />
+          <cell name="pdw_isenabled" width="90" />
+          <cell name="pdw_activeversionid" width="200" />
+          <cell name="pdw_moduleid" width="160" />
+          <cell name="pdw_lifecycle" width="130" />
+          <cell name="pdw_plannedremovaldate" width="150" />
+          <cell name="pdw_key" width="220" />
+        </row>
+      </grid>
+    </layoutxml>
+    <querytype>0</querytype>
+    <fetchxml>
+      <fetch version="1.0" mapping="logical">
+        <entity name="pdw_feature">
+          <attribute name="pdw_featureid" />
+          <attribute name="pdw_name" />
+          <attribute name="pdw_isenabled" />
+          <attribute name="pdw_activeversionid" />
+          <attribute name="pdw_moduleid" />
+          <attribute name="pdw_lifecycle" />
+          <attribute name="pdw_plannedremovaldate" />
+          <attribute name="pdw_key" />
+          <order attribute="pdw_name" descending="false" />
+        </entity>
+      </fetch>
+    </fetchxml>
+    <IntroducedVersion>1.0</IntroducedVersion>
+    <LocalizedNames>
+      <LocalizedName description="All Features" languagecode="1033" />
+    </LocalizedNames>
+  </savedquery>
+</savedqueries>

@@ -1,0 +1,18 @@
+<customapi uniquename="pdw_GetFeatures">
+  <allowedcustomprocessingsteptype>0</allowedcustomprocessingsteptype>
+  <bindingtype>0</bindingtype>
+  <description default="Get Features">
+    <label description="Get Features" languagecode="1033" />
+  </description>
+  <displayname default="Get Features">
+    <label description="Get Features" languagecode="1033" />
+  </displayname>
+  <iscustomizable>1</iscustomizable>
+  <isfunction>0</isfunction>
+  <isprivate>0</isprivate>
+  <name>Get Features</name>
+  <plugintypeid>
+    <plugintypeexportkey>c63ae489-1ffe-f111-a2cd-0022480b18ff</plugintypeexportkey>
+  </plugintypeid>
+  <workflowsdkstepenabled>0</workflowsdkstepenabled>
+</customapi>

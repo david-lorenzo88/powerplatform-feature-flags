@@ -1,0 +1,11 @@
+<customapiresponseproperty uniquename="IsEnabled">
+  <description default="IsEnabled">
+    <label description="IsEnabled" languagecode="1033" />
+  </description>
+  <displayname default="IsEnabled">
+    <label description="IsEnabled" languagecode="1033" />
+  </displayname>
+  <iscustomizable>1</iscustomizable>
+  <name>pdw_GetFeature.IsEnabled</name>
+  <type>0</type>
+</customapiresponseproperty>
